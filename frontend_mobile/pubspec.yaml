@@ -1,7 +1,7 @@
 name: jobcare_voice
 description: AI-powered voice-first job platform for blue-collar workers.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -90,9 +90,11 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  ios: true
+  # iOS icon files are generated, but this checkout has no Runner.xcodeproj,
+  # so the generator cannot finish wiring them into an Xcode project.
+  ios: false
   image_path: "assets/images/app_icon.png"
-  adaptive_icon_background: "#1565C0"
+  adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: "assets/images/app_icon_foreground.png"
   min_sdk_android: 21
   remove_alpha_ios: true

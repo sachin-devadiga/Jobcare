@@ -217,15 +217,12 @@ def main() -> None:
     if "CN=Android Debug" in sig:
         print("NOTE: APK is signed with the existing Android Debug identity (unchanged).")
 
-    # 4. Compute hash/size and 5. publish to the website.
+    # 4. Compute hash/size. The APK is published to R2, not Cloudflare Pages:
+    # Pages has a 25 MiB per-file limit and the site only needs the manifest.
     digest = sha256_file(apk)
     size = apk.stat().st_size
-    if size > 25 * 1024 * 1024:
-        fail(f"APK {size} bytes exceeds Cloudflare Pages 25 MiB limit")
-    PUBLIC_APK.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(apk, PUBLIC_APK)
-    if sha256_file(PUBLIC_APK) != digest:
-        fail("copied APK hash mismatch")
+    if size > 100 * 1024 * 1024:
+        fail(f"APK {size} bytes exceeds the 100 MiB distribution limit")
 
     # 6. Generate manifests with real values only.
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
@@ -257,10 +254,11 @@ def main() -> None:
     BACKEND_MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     if args.upload_r2:
+        npx = shutil.which("npx") or "npx"
         upload = run([
-            "npx", "wrangler", "r2", "object", "put",
+            npx, "wrangler", "r2", "object", "put",
             f"{R2_BUCKET}/{APK_NAME}",
-            "--file", str(PUBLIC_APK),
+            "--file", str(apk),
             "--content-type", "application/vnd.android.package-archive",
             "--cache-control", "public, max-age=3600",
             "--remote",
@@ -269,7 +267,7 @@ def main() -> None:
             fail("R2 upload failed")
         print(f"Uploaded APK to R2: {R2_PUBLIC_URL}/{APK_NAME}")
 
-    print(f"\nPublished APK: {PUBLIC_APK}")
+    print(f"\nRelease APK: {apk}")
     print(f"Manifest:      {PUBLIC_MANIFEST}")
     print(f"Backend copy:  {BACKEND_MANIFEST}")
     print(f"SHA-256:       {digest}")
