@@ -116,6 +116,7 @@ lerna-debug.log*
 .next/
 out/
 .cache/
+.wrangler/
 next-env.d.ts
 
 # Nuxt.js
