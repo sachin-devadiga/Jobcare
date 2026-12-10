@@ -92,7 +92,7 @@ class AppColors {
   // ------------------------------------------------------------------
   static const Color textPrimaryLight = Color(0xFF152238);
   static const Color textSecondaryLight = Color(0xFF5A6B80);
-  static const Color textHintLight = Color(0xFF8A97A8);
+  static const Color textHintLight = Color(0xFF667085);
   static const Color textPrimaryDark = Color(0xFFE9EDF3);
   static const Color textSecondaryDark = Color(0xFFA8B4C4);
   static const Color textHintDark = Color(0xFF6E7C90);

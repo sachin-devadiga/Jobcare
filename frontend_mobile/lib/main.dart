@@ -129,7 +129,6 @@ class _AppLauncherState extends ConsumerState<_AppLauncher>
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
-    final themeMode = ref.watch(themeModeProvider);
     final lang = ref.watch(languageProvider);
 
     return MaterialApp.router(
@@ -137,7 +136,10 @@ class _AppLauncherState extends ConsumerState<_AppLauncher>
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(lang),
       darkTheme: AppTheme.dark(lang),
-      themeMode: themeMode,
+      // The app's screens use light surfaces throughout. Following the
+      // device's dark mode made typed text render white-on-white and
+      // invisible, so the light theme is always used.
+      themeMode: ThemeMode.light,
       routerConfig: router,
     );
   }

@@ -1,21 +1,21 @@
 {
   "releaseEnvironment": "production",
-  "updatedAt": "2026-12-10T06:07:06Z",
+  "updatedAt": "2026-12-10T06:39:23Z",
   "apps": {
     "employee": {
       "available": true,
       "name": "JobCare Employee",
       "packageName": "com.jobcare.voice",
-      "version": "1.0.2",
-      "versionCode": 3,
+      "version": "1.0.3",
+      "versionCode": 4,
       "minimumVersionCode": 1,
       "apkUrl": "https://pub-a4be3ec63c3c410d8fe00e2a71451479.r2.dev/jobcare-employee.apk",
-      "sha256": "ea7b68b795e76f310410f230ca7c3e87d7ddf6fcf21874fbad03b3c242ea4269",
+      "sha256": "fa8c418c70e70a007e8d8afb56dee5650fad6874777bf2d27329bad431ab639b",
       "fileSize": 26369819,
       "fileSizeMb": 25.15,
       "minimumAndroidVersion": "Android 7.0 (API 24) or later",
       "targetAndroidVersion": "Android 14 (API 34)",
-      "releaseNotes": "Voice job search in 7 Indian languages. SMS OTP login, instant job alerts and reliable in-app updates."
+      "releaseNotes": "Voice job search in 7 Indian languages. SMS OTP login, instant job alerts, clearer text fields and reliable in-app updates."
     }
   }
 }
