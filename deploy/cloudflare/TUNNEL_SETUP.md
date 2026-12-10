@@ -1,0 +1,54 @@
+# JobCare API over Cloudflare Tunnel
+
+The Django API runs on this Windows machine at `127.0.0.1:8001` and is exposed
+through Cloudflare. The live web dashboard on Cloudflare Pages calls the tunnel
+URL, so OTP (DiOTP/Brevo) and Sarvam voice endpoints work over HTTPS.
+
+## One-time DNS step (required for the stable URL)
+
+In the Cloudflare dashboard for `jobcare.co.in`, add:
+
+| Type | Name | Target | Proxy |
+|---|---|---|---|
+| CNAME | `api` | `602facf6-64ac-42d6-9759-9efdb3f21b98.cfargotunnel.com` | Proxied (orange cloud) |
+
+The tunnel `jobcare-api` (UUID above) is already created and its ingress is:
+
+```
+api.jobcare.co.in -> http://127.0.0.1:8001
+catch-all          -> http_status:404
+```
+
+Once DNS resolves, switch `frontend_web/.env.local` to
+`NEXT_PUBLIC_API_URL=https://api.jobcare.co.in/api/v1` and
+`NEXT_PUBLIC_WS_URL=wss://api.jobcare.co.in`, then run:
+
+```bash
+cd frontend_web
+npm run pages:build
+npx wrangler pages deploy out --project-name jobcare-web --branch main
+```
+
+## Starting the tunnel after a reboot
+
+```bash
+cd frontend_web
+npx wrangler tunnel run 602facf6-64ac-42d6-9759-9efdb3f21b98
+```
+
+Also start the backend if it is not running:
+
+```bash
+cd backend
+python manage.py runserver 0.0.0.0:8001 --noreload
+```
+
+Keep both processes running. For a production deployment, move the backend and
+Postgres/Redis onto a hosted server or Cloudflare Container and keep the tunnel
+(or a Worker route) in front of it.
+
+## Temporary URL currently in use
+
+`https://modified-joint-gates-camel.trycloudflare.com` is an account-less quick
+tunnel. It works now but is temporary: the URL changes when the tunnel restarts
+and has no uptime guarantee. Use the DNS step above for a stable URL.

@@ -214,6 +214,7 @@ temp/
 *.tmp
 *.temp
 *run_log.txt
+*tunnel_log.txt
 build.stale_*/
 
 # Media
