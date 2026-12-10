@@ -212,7 +212,7 @@ class ChatService {
   Future<Map<String, dynamic>> getMessages(String conversationId, {int limit = 50, int offset = 0}) async {
     try {
       final response = await _apiService.get(
-        '/chat/conversations/$conversationId/messages/',
+        'chat/conversations/$conversationId/messages/',
         queryParameters: {'limit': limit, 'offset': offset},
       );
       return (response.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;

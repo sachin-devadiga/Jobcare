@@ -9,5 +9,9 @@ urlpatterns = [
     path('profile/<uuid:pk>/', views.EmployeeProfileDetailView.as_view(), name='user-profile-detail'),
     path('profile/completion-score/', views.ProfileCompletionView.as_view(), name='user-profile-completion'),
     path('profile/resume-pdf/', views.ProfileResumePDFView.as_view(), name='user-profile-resume-pdf'),
+    path('profile/experience/', views.ProfileItemsView.as_view(field='experiences'), name='user-profile-experience-list'),
+    path('profile/experience/<str:item_id>/', views.ProfileItemView.as_view(field='experiences'), name='user-profile-experience-detail'),
+    path('profile/education/', views.ProfileItemsView.as_view(field='education'), name='user-profile-education-list'),
+    path('profile/education/<str:item_id>/', views.ProfileItemView.as_view(field='education'), name='user-profile-education-detail'),
     path('candidates/search/', CandidateDiscoveryView.as_view(), name='candidate-discovery'),
 ]

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import '../core/error.dart';
+import '../core/constants.dart';
 import '../models/voice_search_result.dart';
 import '../models/voice_session_model.dart';
 import 'api_service.dart';
@@ -165,7 +166,8 @@ class VoiceService {
         },
       );
       final data = response.data as Map<String, dynamic>;
-      return data['translated_text'] as String? ?? '';
+      final payload = data['data'] as Map<String, dynamic>? ?? data;
+      return payload['translated_text'] as String? ?? '';
     } on DioException catch (e) {
       throw handleException(e.error);
     } catch (e) {
@@ -180,7 +182,8 @@ class VoiceService {
         data: {'text': text},
       );
       final data = response.data as Map<String, dynamic>;
-      final languages = data['languages'] as List<dynamic>;
+      final payload = data['data'] as Map<String, dynamic>? ?? data;
+      final languages = (payload['languages'] as List<dynamic>?) ?? [];
       return languages.map((e) => e as String).toList();
     } on DioException catch (e) {
       throw handleException(e.error);
@@ -215,7 +218,9 @@ class VoiceService {
 
   Future<bool> checkHealth() async {
     try {
-      final response = await _apiService.get('health/');
+      // Health lives at /api/health/, not under /api/v1/.
+      final url = AppConstants.baseUrl.replaceAll('/api/v1/', '/api/') + 'health/';
+      final response = await Dio(BaseOptions(connectTimeout: const Duration(seconds: 15))).get(url);
       return response.statusCode == 200;
     } catch (_) {
       return false;

@@ -58,6 +58,54 @@ def _looks_like_synthetic_tone(audio_path, silence_fraction_limit=0.04):
 
 
 @extend_schema(tags=['Voice AI'])
+class TranslateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        text = (request.data.get('text') or '').strip()
+        if not text:
+            return Response(
+                {'success': False, 'message': 'Text is required'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        translated = sarvam_ai_service.translate(
+            text,
+            source_language=request.data.get('source_language', 'hi'),
+            target_language=request.data.get('target_language', 'en'),
+        )
+        return Response({'success': True, 'data': {'translated_text': translated}})
+
+
+@extend_schema(tags=['Voice AI'])
+class LanguageDetectionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    # Unicode ranges for the Indian scripts the app supports.
+    SCRIPT_RANGES = (
+        ('hi', 0x0900, 0x097F), ('kn', 0x0C80, 0x0CFF),
+        ('ta', 0x0B80, 0x0BFF), ('te', 0x0C00, 0x0C7F),
+        ('ml', 0x0D00, 0x0D7F), ('mr', 0x0900, 0x097F),
+        ('gu', 0x0A80, 0x0AFF), ('bn', 0x0980, 0x09FF),
+        ('pa', 0x0A00, 0x0A7F),
+    )
+
+    def post(self, request):
+        text = (request.data.get('text') or '').strip()
+        if not text:
+            return Response(
+                {'success': False, 'message': 'Text is required'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        found = []
+        for code, start, end in self.SCRIPT_RANGES:
+            if any(start <= ord(char) <= end for char in text) and code not in found:
+                found.append(code)
+        if not found:
+            found = ['en']
+        return Response({'success': True, 'data': {'languages': found}})
+
+
+@extend_schema(tags=['Voice AI'])
 class SpeechToTextView(APIView):
     permission_classes = [IsAuthenticated]
 

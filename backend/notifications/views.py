@@ -26,11 +26,34 @@ class NotificationListView(APIView):
     def get(self, request):
         notifications = notification_repo.get_by_user(request.user.id)
         page = int(request.query_params.get('page', 1))
-        per_page = int(request.query_params.get('per_page', 20))
+        per_page_raw = request.query_params.get('per_page') or request.query_params.get('limit')
+        per_page = int(per_page_raw) if per_page_raw else 20
         result = notification_repo.paginate(notifications, page=page, per_page=per_page)
         serializer = NotificationSerializer(result['results'], many=True)
         result['results'] = serializer.data
         return Response({'success': True, 'data': result}, status=status.HTTP_200_OK)
+
+    def delete(self, request):
+        deleted, _ = Notification.objects.filter(recipient=request.user).delete()
+        return Response(
+            {'success': True, 'deleted': deleted},
+            status=status.HTTP_200_OK,
+        )
+
+
+@extend_schema(tags=['Notifications'])
+class NotificationDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        notification = Notification.objects.filter(pk=pk, recipient=request.user).first()
+        if not notification:
+            return Response(
+                {'success': False, 'message': 'Notification not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        notification.delete()
+        return Response({'success': True}, status=status.HTTP_200_OK)
 
 
 @extend_schema(tags=['Notifications'])

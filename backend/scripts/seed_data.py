@@ -159,8 +159,19 @@ def create_subscription_plans():
 def create_employer():
     from employers.models import EmployerProfile
     from companies.models import Company
+    company, _ = Company.objects.get_or_create(
+        name="JobCare Services",
+        defaults={
+            "description": "Leading blue-collar recruitment platform",
+            "industry": "other",
+            "verification_status": "verified",
+        },
+    )
     employer = EmployerProfile.objects.first()
     if employer:
+        if employer.company_id is None:
+            employer.company = company
+            employer.save(update_fields=['company'])
         return employer
     admin = User.objects.filter(is_superuser=True).first()
     if not admin:
@@ -170,14 +181,6 @@ def create_employer():
             password="employer123",
             role="admin",
         )
-    company, _ = Company.objects.get_or_create(
-        name="JobCare Services",
-        defaults={
-            "description": "Leading blue-collar recruitment platform",
-            "industry": "other",
-            "verification_status": "verified",
-        },
-    )
     employer, _ = EmployerProfile.objects.get_or_create(
         user=admin,
         defaults={

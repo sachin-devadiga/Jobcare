@@ -121,7 +121,7 @@ class NotificationService {
   }) async {
     try {
       final response = await _apiService.get(
-        '/notifications',
+        'notifications',
         queryParameters: {'page': page, 'limit': limit},
       );
       final data = response.data as Map<String, dynamic>;
@@ -181,7 +181,7 @@ class NotificationService {
   Future<void> registerFcmToken(String token) async {
     try {
       await _apiService.post(
-        '/notifications/devices/',
+        'notifications/devices/',
         data: {'fcm_token': token, 'platform': 'android'},
       );
     } on DioException catch (e) {

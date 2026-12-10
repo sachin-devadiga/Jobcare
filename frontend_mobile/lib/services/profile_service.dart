@@ -11,7 +11,7 @@ class ProfileService {
 
   Future<EmployeeProfileModel> getEmployeeProfile() async {
     try {
-      // Do not prefix API paths with '/': doing so drops the '/api/v1/' part
+      // Do not prefix API paths with '/': doing so drops the 'api/v1/' part
       // of the configured base URL on Android.
       final response = await _apiService.get('users/profile/');
       final data = response.data as Map<String, dynamic>;
@@ -35,10 +35,10 @@ class ProfileService {
 
   Future<EmployerProfileModel> getEmployerProfile() async {
     try {
-      final response = await _apiService.get('profile/employer');
+      final response = await _apiService.get('employers/profile/');
       final data = response.data as Map<String, dynamic>;
-      return EmployerProfileModel.fromJson(
-          data['profile'] as Map<String, dynamic>);
+      final profile = data['data'] as Map<String, dynamic>? ?? data;
+      return EmployerProfileModel.fromJson(profile);
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -117,13 +117,13 @@ class ProfileService {
       if (companyId != null) body['company_id'] = companyId;
       if (companyName != null) body['company_name'] = companyName;
 
-      final response = await _apiService.put(
-        '/profile/employer',
+      final response = await _apiService.patch(
+        'employers/profile/',
         data: body,
       );
       final data = response.data as Map<String, dynamic>;
-      return EmployerProfileModel.fromJson(
-          data['profile'] as Map<String, dynamic>);
+      final profile = data['data'] as Map<String, dynamic>? ?? data;
+      return EmployerProfileModel.fromJson(profile);
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -133,10 +133,10 @@ class ProfileService {
   /// attaches it to the profile. Returns the download URL.
   Future<String> generateResumePdf() async {
     try {
-      final response = await _apiService.post('profile/resume-pdf/');
+      final response = await _apiService.post('users/profile/resume-pdf/');
       final data = response.data as Map<String, dynamic>;
-      final payload = data['data'] as Map<String, dynamic>?;
-      return payload?['resume_url'] as String? ?? '';
+      final payload = data['data'] as Map<String, dynamic>? ?? data;
+      return payload['resume_url'] as String? ?? '';
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -165,11 +165,12 @@ class ProfileService {
         'resume': await MultipartFile.fromFile(filePath),
       });
       final response = await _apiService.upload(
-        '/users/profile/resume/',
+        'users/profile/resume/',
         data: formData,
       );
       final data = response.data as Map<String, dynamic>;
-      return data['resume_url'] as String;
+      final payload = data['data'] as Map<String, dynamic>? ?? data;
+      return payload['resume_url'] as String? ?? '';
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -184,11 +185,12 @@ class ProfileService {
         ),
       });
       final response = await _apiService.upload(
-        '/users/profile/voice-resume/',
+        'users/profile/voice-resume/',
         data: formData,
       );
       final data = response.data as Map<String, dynamic>;
-      return data['voice_resume_url'] as String;
+      final payload = data['data'] as Map<String, dynamic>? ?? data;
+      return payload['voice_resume_url'] as String? ?? '';
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -196,7 +198,8 @@ class ProfileService {
 
   Future<void> deleteResume() async {
     try {
-      await _apiService.delete('users/profile/resume/');
+      // The backend clears both resume and voice-resume on this endpoint.
+      await _apiService.delete('users/profile/voice-resume/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -213,7 +216,7 @@ class ProfileService {
   Future<void> addExperience(Map<String, dynamic> experience) async {
     try {
       await _apiService.post(
-        '/profile/experience',
+        'users/profile/experience/',
         data: experience,
       );
     } on DioException catch (e) {
@@ -224,7 +227,7 @@ class ProfileService {
   Future<void> updateExperience(String id, Map<String, dynamic> experience) async {
     try {
       await _apiService.put(
-        '/profile/experience/$id',
+        'users/profile/experience/$id/',
         data: experience,
       );
     } on DioException catch (e) {
@@ -234,7 +237,7 @@ class ProfileService {
 
   Future<void> deleteExperience(String id) async {
     try {
-      await _apiService.delete('profile/experience/$id');
+      await _apiService.delete('users/profile/experience/$id/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -243,7 +246,7 @@ class ProfileService {
   Future<void> addEducation(Map<String, dynamic> education) async {
     try {
       await _apiService.post(
-        '/profile/education',
+        'users/profile/education/',
         data: education,
       );
     } on DioException catch (e) {
@@ -254,7 +257,7 @@ class ProfileService {
   Future<void> updateEducation(String id, Map<String, dynamic> education) async {
     try {
       await _apiService.put(
-        '/profile/education/$id',
+        'users/profile/education/$id/',
         data: education,
       );
     } on DioException catch (e) {
@@ -264,7 +267,7 @@ class ProfileService {
 
   Future<void> deleteEducation(String id) async {
     try {
-      await _apiService.delete('profile/education/$id');
+      await _apiService.delete('users/profile/education/$id/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }

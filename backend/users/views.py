@@ -260,3 +260,74 @@ class ProfileCompletionView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+@extend_schema(tags=['Users'])
+class ProfileItemsView(APIView):
+    """List/add experience or education entries on the current profile.
+
+    ``field`` is supplied by the URL config (experiences / education), so both
+    resources share one implementation.
+    """
+    permission_classes = [IsAuthenticated, IsEmployee]
+    field = 'experiences'
+
+    def _profile(self, request):
+        return repo.get_by_user(user_id=request.user.id)
+
+    def get(self, request):
+        profile = self._profile(request)
+        if not profile:
+            return Response({'success': False, 'message': 'Profile not found'}, status=404)
+        return Response({'success': True, 'data': getattr(profile, self.field)})
+
+    def post(self, request):
+        profile = self._profile(request)
+        if not profile:
+            return Response({'success': False, 'message': 'Profile not found'}, status=404)
+        items = list(getattr(profile, self.field) or [])
+        item = dict(request.data)
+        item['id'] = str(item.get('id') or uuid.uuid4())
+        items.append(item)
+        setattr(profile, self.field, items)
+        profile.save(update_fields=[self.field])
+        return Response({'success': True, 'data': item}, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(tags=['Users'])
+class ProfileItemView(APIView):
+    permission_classes = [IsAuthenticated, IsEmployee]
+    field = 'experiences'
+
+    def _find(self, profile, item_id):
+        for index, item in enumerate(getattr(profile, self.field) or []):
+            if str(item.get('id')) == str(item_id):
+                return index, item
+        return None, None
+
+    def put(self, request, item_id):
+        profile = repo.get_by_user(user_id=request.user.id)
+        if not profile:
+            return Response({'success': False, 'message': 'Profile not found'}, status=404)
+        index, item = self._find(profile, item_id)
+        if item is None:
+            return Response({'success': False, 'message': 'Entry not found'}, status=404)
+        updated = {**item, **dict(request.data), 'id': str(item['id'])}
+        items = list(getattr(profile, self.field))
+        items[index] = updated
+        setattr(profile, self.field, items)
+        profile.save(update_fields=[self.field])
+        return Response({'success': True, 'data': updated})
+
+    def delete(self, request, item_id):
+        profile = repo.get_by_user(user_id=request.user.id)
+        if not profile:
+            return Response({'success': False, 'message': 'Profile not found'}, status=404)
+        index, _ = self._find(profile, item_id)
+        if index is None:
+            return Response({'success': False, 'message': 'Entry not found'}, status=404)
+        items = list(getattr(profile, self.field))
+        items.pop(index)
+        setattr(profile, self.field, items)
+        profile.save(update_fields=[self.field])
+        return Response({'success': True})

@@ -47,8 +47,9 @@ def test_version_endpoint_returns_real_manifest_values():
     response = APIClient().get(URL, {'platform': 'android'})
     assert response.status_code == 200
     data = response.json()['data']
-    assert data['version'] == '1.0.0'
-    assert data['version_code'] == 1
+    release = load_release_manifest()['app']
+    assert data['version'] == release['version']
+    assert data['version_code'] == release['versionCode']
     assert data['minimum_supported_version_code'] == 1
     assert data['download_url'].startswith('https://')
     assert len(data['sha256']) == 64
@@ -120,4 +121,4 @@ def test_resolve_update_never_reports_downgrade():
     manifest = load_release_manifest()
     payload = resolve_update(manifest, 99)
     assert payload['update_available'] is False
-    assert payload['version_code'] == 1
+    assert payload['version_code'] == manifest['app']['versionCode']

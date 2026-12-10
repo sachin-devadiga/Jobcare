@@ -4,8 +4,6 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import SearchFilter, OrderingFilter
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiResponse
 
 from authentication.permissions import IsEmployer, IsAdmin
@@ -16,6 +14,7 @@ from .serializers import (
 )
 from .repositories.job_repository import JobRepository
 from django.db.models.expressions import RawSQL
+from django.db.models import Q
 
 
 def _distance_annotation(lat, lng):
@@ -59,30 +58,56 @@ class JobListCreateView(APIView):
     def get(self, request):
         queryset = repo.get_active_jobs()
 
-        filter_backend = DjangoFilterBackend()
-        filter_backend.filterset_fields = {
-            'job_type': ['exact'],
-            'city': ['exact', 'icontains'],
-            'state': ['exact', 'icontains'],
-            'category': ['exact'],
-            'is_featured': ['exact'],
-            'is_urgent': ['exact'],
-            'salary_min': ['gte'],
-            'salary_max': ['lte'],
-            'experience_min': ['gte'],
-            'experience_max': ['lte'],
-            'urgency': ['exact'],
-            'shift_timing': ['exact'],
+        # This is an APIView, not a GenericAPIView: django-filter reads
+        # filterset_fields from the view, so configure filters explicitly.
+        params = request.query_params
+        if params.get('job_type'):
+            queryset = queryset.filter(job_type=params['job_type'])
+        if params.get('city'):
+            queryset = queryset.filter(city__icontains=params['city'])
+        if params.get('state'):
+            queryset = queryset.filter(state__icontains=params['state'])
+        if params.get('category'):
+            queryset = queryset.filter(category_id=params['category'])
+        for flag in ('is_featured', 'is_urgent'):
+            value = params.get(flag)
+            if value is not None:
+                queryset = queryset.filter(**{flag: value.lower() in ('true', '1', 'yes')})
+        for field, lookup in (
+            ('salary_min', 'gte'), ('salary_max', 'lte'),
+            ('experience_min', 'gte'), ('experience_max', 'lte'),
+        ):
+            value = params.get(field)
+            if value:
+                try:
+                    queryset = queryset.filter(**{f'{field}__{lookup}': float(value)})
+                except (TypeError, ValueError):
+                    pass
+        if params.get('urgency'):
+            queryset = queryset.filter(urgency=params['urgency'])
+        if params.get('shift_timing'):
+            queryset = queryset.filter(shift_timing=params['shift_timing'])
+
+        # Apply search/ordering explicitly instead of relying on DRF backend
+        # attributes: these are plain APIViews, so view.search_fields does not
+        # exist and SearchFilter silently returned every row.
+        search = (request.query_params.get('search') or '').strip()
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search)
+                | Q(description__icontains=search)
+                | Q(company__name__icontains=search)
+                | Q(city__icontains=search)
+                | Q(state__icontains=search)
+            ).distinct()
+
+        ordering = (request.query_params.get('ordering') or '').strip()
+        allowed_ordering = {
+            'created_at', 'salary_min', 'experience_min',
+            'views_count', 'application_count',
         }
-        queryset = filter_backend.filter_queryset(request, queryset, self)
-
-        search_filter = SearchFilter()
-        search_filter.search_fields = ['title', 'description', 'company__name', 'city', 'state', 'skills_required']
-        queryset = search_filter.filter_queryset(request, queryset, self)
-
-        ordering_filter = OrderingFilter()
-        ordering_filter.ordering_fields = ['created_at', 'salary_min', 'experience_min', 'views_count', 'application_count']
-        queryset = ordering_filter.filter_queryset(request, queryset, self)
+        if ordering.lstrip('-') in allowed_ordering:
+            queryset = queryset.order_by(ordering)
 
         page = int(request.query_params.get('page', 1))
         per_page_raw = request.query_params.get('per_page') or request.query_params.get('limit')

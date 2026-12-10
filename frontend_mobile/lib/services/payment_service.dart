@@ -52,7 +52,7 @@ class PaymentService {
   }) async {
     try {
       final response = await _apiService.post(
-        '/payments/create-order/',
+        'payments/create-order/',
         data: {'plan_id': planId, 'payment_for': paymentFor},
       );
       final payload = _payload(response);
@@ -74,7 +74,7 @@ class PaymentService {
   }) async {
     try {
       final response = await _apiService.post(
-        '/payments/verify/',
+        'payments/verify/',
         data: {
           'razorpay_order_id': razorpayOrderId,
           'razorpay_payment_id': razorpayPaymentId,
@@ -94,7 +94,7 @@ class PaymentService {
   }) async {
     try {
       final response = await _apiService.get(
-        '/payments/history/',
+        'payments/history/',
         queryParameters: {'page': page, 'limit': limit},
       );
       return _results(response).map(PaymentModel.fromJson).toList();
@@ -128,7 +128,7 @@ class PaymentService {
   }) async {
     try {
       final response = await _apiService.post(
-        '/payments/subscriptions/create/',
+        'payments/subscriptions/create/',
         data: {'plan_id': planId, 'auto_renew': autoRenew},
       );
       return SubscriptionModel.fromJson(_payload(response));

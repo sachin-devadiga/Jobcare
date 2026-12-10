@@ -86,7 +86,7 @@ class JobService {
       if (ordering != null) queryParams['ordering'] = ordering;
 
       final response = await _apiService.get(
-        '/jobs/',
+        'jobs/',
         queryParameters: queryParams,
       );
       return _toJobs(_results(_payload(response)));
@@ -111,7 +111,7 @@ class JobService {
   Future<List<JobModel>> getRecommendedJobs({int limit = 10}) async {
     try {
       final response = await _apiService.get(
-        '/jobs/recommended/',
+        'jobs/recommended/',
         queryParameters: {'limit': limit},
       );
       return _toJobs(_results(_payload(response)));
@@ -128,7 +128,7 @@ class JobService {
   }) async {
     try {
       final response = await _apiService.get(
-        '/jobs/nearby/',
+        'jobs/nearby/',
         queryParameters: {
           'latitude': latitude,
           'longitude': longitude,
@@ -145,7 +145,7 @@ class JobService {
   Future<List<JobModel>> getSavedJobs({int page = 1, int limit = 20}) async {
     try {
       final response = await _apiService.get(
-        '/jobs/saved/',
+        'jobs/saved/',
         queryParameters: {'page': page, 'limit': limit},
       );
       return _toJobs(_results(_payload(response)));
@@ -189,7 +189,7 @@ class JobService {
       if (jobType != null && jobType.isNotEmpty) queryParams['job_type'] = jobType;
 
       final response = await _apiService.get(
-        '/jobs/search/',
+        'jobs/search/',
         queryParameters: queryParams,
       );
       return _toJobs(_results(_payload(response)));
@@ -208,7 +208,7 @@ class JobService {
   }) async {
     try {
       final response = await _apiService.get(
-        '/jobs/search/',
+        'jobs/search/',
         queryParameters: filters.toQueryParams(page: page, limit: limit),
       );
       return _toJobs(_results(_payload(response)));
@@ -222,7 +222,7 @@ class JobService {
   Future<List<JobModel>> getUrgentJobs({int limit = 10}) async {
     try {
       final response = await _apiService.get(
-        '/jobs/search/',
+        'jobs/search/',
         queryParameters: {'urgent': 'true', 'sort_by': 'latest', 'limit': limit},
       );
       return _toJobs(_results(_payload(response)));
@@ -235,7 +235,7 @@ class JobService {
   Future<List<JobModel>> getLatestJobs({int limit = 10}) async {
     try {
       final response = await _apiService.get(
-        '/jobs/search/',
+        'jobs/search/',
         queryParameters: {'sort_by': 'latest', 'limit': limit},
       );
       return _toJobs(_results(_payload(response)));
@@ -293,7 +293,7 @@ class JobService {
   Future<void> reportJob(String jobId, {String? reason}) async {
     try {
       await _apiService.post(
-        '/jobs/$jobId/report/',
+        'jobs/$jobId/report/',
         data: {'reason': reason ?? 'other'},
       );
     } on DioException catch (e) {

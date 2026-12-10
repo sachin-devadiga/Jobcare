@@ -3,6 +3,12 @@ import '../core/error.dart';
 import 'api_service.dart';
 import '../models/application_model.dart';
 
+Map<String, dynamic> _payload(Response<dynamic> response) {
+  final data = response.data as Map<String, dynamic>;
+  final inner = data['data'];
+  return inner is Map<String, dynamic> ? inner : data;
+}
+
 class ApplicationService {
   final ApiService _apiService;
 
@@ -16,7 +22,7 @@ class ApplicationService {
   }) async {
     try {
       final response = await _apiService.post(
-        '/applications',
+        'applications/apply/',
         data: {
           'job_id': jobId,
           'cover_letter': coverLetter,
@@ -24,9 +30,10 @@ class ApplicationService {
           'voice_resume_url': voiceResumeUrl,
         },
       );
-      final data = response.data as Map<String, dynamic>;
+      final payload = _payload(response);
       return ApplicationModel.fromJson(
-          data['application'] as Map<String, dynamic>);
+        (payload['application'] as Map<String, dynamic>?) ?? payload,
+      );
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -40,19 +47,18 @@ class ApplicationService {
     try {
       final queryParams = <String, dynamic>{
         'page': page,
-        'limit': limit,
+        'per_page': limit,
       };
       if (status != null) queryParams['status'] = status;
 
       final response = await _apiService.get(
-        '/applications',
+        'applications/my-applications/',
         queryParameters: queryParams,
       );
-      final data = response.data as Map<String, dynamic>;
-      final applications = data['applications'] as List<dynamic>;
+      final payload = _payload(response);
+      final applications = (payload['results'] ?? payload['applications']) as List<dynamic>? ?? [];
       return applications
-          .map(
-              (e) => ApplicationModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => ApplicationModel.fromJson(e as Map<String, dynamic>))
           .toList();
     } on DioException catch (e) {
       throw handleException(e.error);
@@ -61,10 +67,11 @@ class ApplicationService {
 
   Future<ApplicationModel> getApplicationById(String id) async {
     try {
-      final response = await _apiService.get('applications/$id');
-      final data = response.data as Map<String, dynamic>;
+      final response = await _apiService.get('applications/$id/');
+      final payload = _payload(response);
       return ApplicationModel.fromJson(
-          data['application'] as Map<String, dynamic>);
+        (payload['application'] as Map<String, dynamic>?) ?? payload,
+      );
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -72,9 +79,7 @@ class ApplicationService {
 
   Future<void> withdrawApplication(String id) async {
     try {
-      await _apiService.put(
-        '/applications/$id/withdraw',
-      );
+      await _apiService.put('applications/$id/withdraw/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -82,10 +87,13 @@ class ApplicationService {
 
   Future<ApplicationModel> getApplicationForJob(String jobId) async {
     try {
-      final response = await _apiService.get('applications/job/$jobId');
-      final data = response.data as Map<String, dynamic>;
-      return ApplicationModel.fromJson(
-          data['application'] as Map<String, dynamic>);
+      final response = await _apiService.get('applications/job/$jobId/');
+      final payload = _payload(response);
+      final results = (payload['results'] as List<dynamic>?) ?? [];
+      final first = results.isNotEmpty
+          ? results.first as Map<String, dynamic>
+          : (payload['application'] as Map<String, dynamic>?) ?? payload;
+      return ApplicationModel.fromJson(first);
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -93,12 +101,10 @@ class ApplicationService {
 
   Future<bool> hasApplied(String jobId) async {
     try {
-      final response = await _apiService.get(
-        '/applications/check',
-        queryParameters: {'job_id': jobId},
-      );
-      final data = response.data as Map<String, dynamic>;
-      return data['has_applied'] as bool;
+      final response = await _apiService.get('applications/job/$jobId/');
+      final payload = _payload(response);
+      final results = (payload['results'] as List<dynamic>?) ?? [];
+      return results.isNotEmpty || payload['has_applied'] == true;
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -106,14 +112,14 @@ class ApplicationService {
 
   Future<int> getApplicationCount({String? status}) async {
     try {
-      final queryParams = <String, dynamic>{};
+      final queryParams = <String, dynamic>{'per_page': 1};
       if (status != null) queryParams['status'] = status;
       final response = await _apiService.get(
-        '/applications/count',
+        'applications/my-applications/',
         queryParameters: queryParams,
       );
-      final data = response.data as Map<String, dynamic>;
-      return data['count'] as int;
+      final payload = _payload(response);
+      return (payload['count'] as num?)?.toInt() ?? 0;
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -123,20 +129,11 @@ class ApplicationService {
     int page = 1,
     int limit = 20,
   }) async {
-    try {
-      final response = await _apiService.get(
-        '/applications/interviews',
-        queryParameters: {'page': page, 'limit': limit},
-      );
-      final data = response.data as Map<String, dynamic>;
-      final applications = data['applications'] as List<dynamic>;
-      return applications
-          .map(
-              (e) => ApplicationModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } on DioException catch (e) {
-      throw handleException(e.error);
-    }
+    return getApplications(
+      page: page,
+      limit: limit,
+      status: 'interview_scheduled',
+    );
   }
 
   Future<void> updateApplicationStatus({
@@ -147,7 +144,7 @@ class ApplicationService {
   }) async {
     try {
       await _apiService.put(
-        '/applications/$id/status',
+        'applications/$id/status/',
         data: {
           'status': status,
           'feedback': feedback,
