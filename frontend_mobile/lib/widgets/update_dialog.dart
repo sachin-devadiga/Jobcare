@@ -21,6 +21,27 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // Start downloading as soon as the update is detected. The user only has
+    // to confirm Android's install prompt; they never need to visit the site.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _downloadAndInstall());
+  }
+
+  Future<void> _downloadAndInstall() async {
+    final notifier = ref.read(updateNotifierProvider);
+    if (notifier.state.downloading || notifier.state.info == null) return;
+    final path = await notifier.download();
+    if (path == null) {
+      if (mounted) setState(() => _error = 'Download failed. Check your internet connection.');
+      return;
+    }
+    if (mounted) setState(() => _downloadedPath = path);
+    // Android always shows its own confirmation screen for APK installs.
+    await notifier.install(path);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final update = ref.watch(updateNotifierProvider);
     final state = update.state;
