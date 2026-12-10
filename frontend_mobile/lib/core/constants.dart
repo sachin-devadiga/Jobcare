@@ -3,15 +3,13 @@ class AppConstants {
 
   static const String appName = 'JobCare';
   
-  // Supplied at build time, for example:
-  // --dart-define=API_BASE_URL=https://api.blieve.in/api/v1/
+  // Supplied at build time with --dart-define=API_BASE_URL=... when testing a
+  // local backend (emulator: http://10.0.2.2:8000/api/v1/).
   // Never put provider credentials in a mobile application.
-  // The default is the dev backend on the host PC's LAN IP (physical device
-  // testing). For the Android emulator use:
-  // --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1/
+  // The default is the production API exposed through Cloudflare.
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://jobcare-xp3w.onrender.com/api/v1/',
+    defaultValue: 'https://api.jobcare.co.in/api/v1/',
   );
   
   // Reduced timeouts to prevent the "Stuck" feeling

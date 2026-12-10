@@ -54,6 +54,23 @@ Keep both processes running. For a production deployment, move the backend and
 Postgres/Redis onto a hosted server or Cloudflare Container and keep the tunnel
 (or a Worker route) in front of it.
 
+## APK distribution (Cloudflare R2)
+
+The employee APK is hosted in the public R2 bucket `jobcare-apk`:
+
+- Download: `https://pub-a4be3ec63c3c410d8fe00e2a71451479.r2.dev/jobcare-employee.apk`
+- Manifest: `https://pub-a4be3ec63c3c410d8fe00e2a71451479.r2.dev/manifest.json`
+
+Build and publish a new release with:
+
+```bash
+python scripts/release_apk.py --upload-r2
+cd frontend_web && npm run pages:build && npx wrangler pages deploy out --project-name jobcare-web --branch main
+```
+
+The APK is built with `API_BASE_URL=https://api.jobcare.co.in/api/v1/`, so the
+app's OTP/voice calls reach the tunnel-backed API.
+
 ## Note
 
 The temporary quick tunnel used during setup has been stopped. Keep the named

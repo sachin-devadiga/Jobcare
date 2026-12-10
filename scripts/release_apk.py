@@ -12,8 +12,8 @@ Signing identity is never changed: the project's existing release buildType
 uses the already-distributed signing configuration.
 
 Usage:
-  python scripts/release_apk.py
-  python scripts/release_apk.py --verify-url https://jobcare.co.in/downloads/manifest.json
+  python scripts/release_apk.py --upload-r2
+  python scripts/release_apk.py --verify-url https://pub-a4be3ec63c3c410d8fe00e2a71451479.r2.dev/manifest.json
 """
 from __future__ import annotations
 
@@ -39,6 +39,9 @@ PUBLIC_APK = WEB / "public" / "downloads" / APK_NAME
 PUBLIC_MANIFEST = WEB / "public" / "downloads" / "manifest.json"
 BACKEND_MANIFEST = BACKEND / "release_manifest.json"
 APP_ID = "employee"
+# Public Cloudflare R2 bucket used for APK distribution.
+R2_BUCKET = "jobcare-apk"
+R2_PUBLIC_URL = "https://pub-a4be3ec63c3c410d8fe00e2a71451479.r2.dev"
 
 
 def flutter_exe() -> str:
@@ -150,6 +153,7 @@ def verify_signature(apk: Path) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--verify-url", help="Verify a published manifest URL and APK hash")
+    parser.add_argument("--upload-r2", action="store_true", help="Upload the APK to the public Cloudflare R2 bucket")
     args = parser.parse_args()
 
     if args.verify_url:
@@ -236,7 +240,7 @@ def main() -> None:
                 "version": apk_version,
                 "versionCode": apk_code,
                 "minimumVersionCode": 1,
-                "apkUrl": f"https://jobcare.co.in/downloads/{APK_NAME}",
+                "apkUrl": f"{R2_PUBLIC_URL}/{APK_NAME}",
                 "sha256": digest,
                 "fileSize": size,
                 "fileSizeMb": round(size / 1024 / 1024, 2),
@@ -251,6 +255,19 @@ def main() -> None:
     }
     PUBLIC_MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     BACKEND_MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    if args.upload_r2:
+        upload = run([
+            "npx", "wrangler", "r2", "object", "put",
+            f"{R2_BUCKET}/{APK_NAME}",
+            "--file", str(PUBLIC_APK),
+            "--content-type", "application/vnd.android.package-archive",
+            "--cache-control", "public, max-age=3600",
+            "--remote",
+        ], cwd=WEB)
+        if upload.returncode != 0:
+            fail("R2 upload failed")
+        print(f"Uploaded APK to R2: {R2_PUBLIC_URL}/{APK_NAME}")
 
     print(f"\nPublished APK: {PUBLIC_APK}")
     print(f"Manifest:      {PUBLIC_MANIFEST}")

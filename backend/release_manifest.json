@@ -1,6 +1,6 @@
 {
   "releaseEnvironment": "production",
-  "updatedAt": "2026-12-09T14:11:49Z",
+  "updatedAt": "2026-12-10T05:07:50Z",
   "apps": {
     "employee": {
       "available": true,
@@ -9,8 +9,8 @@
       "version": "1.0.0",
       "versionCode": 1,
       "minimumVersionCode": 1,
-      "apkUrl": "https://jobcare.co.in/downloads/jobcare-employee.apk",
-      "sha256": "7bbf203d4e9a9f07e85b20f5de84f388d9a518a437c9d5320253a1b2477b1163",
+      "apkUrl": "https://pub-a4be3ec63c3c410d8fe00e2a71451479.r2.dev/jobcare-employee.apk",
+      "sha256": "cc84f568d51003c8ec9ea4ab9aaf126ff5c3f6eb6490a7ba9b6a264c13265b08",
       "fileSize": 26045031,
       "fileSizeMb": 24.84,
       "minimumAndroidVersion": "Android 7.0 (API 24) or later",
