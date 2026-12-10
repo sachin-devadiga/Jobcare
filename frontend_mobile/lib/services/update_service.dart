@@ -81,29 +81,52 @@ class AppUpdateService {
     receiveTimeout: const Duration(minutes: 5),
   ));
 
+  // Kept as an independent fallback: builds compiled before the API URL was
+  // moved to Cloudflare could otherwise never discover a new release.
+  static const String _fallbackVersionUrl =
+      'https://api.jobcare.co.in/api/v1/system/version/';
+
+  Future<AppUpdateInfo?> _fetchVersion(
+    String url,
+    PackageInfo info,
+    int currentCode,
+  ) async {
+    final response = await _dio.get(
+      url,
+      queryParameters: {
+        'platform': 'android',
+        'current_version_code': currentCode,
+      },
+      options: Options(headers: {'Accept': 'application/json'}),
+    );
+    final data = response.data;
+    final payload = (data is Map && data['data'] is Map) ? data['data'] as Map : data;
+    if (payload is! Map || (data is Map && data['success'] == false)) return null;
+    return AppUpdateInfo.fromPayload(
+      payload,
+      currentCode: currentCode,
+      currentVersion: info.version,
+    );
+  }
+
   Future<AppUpdateInfo?> checkForUpdate() async {
     try {
       final info = await PackageInfo.fromPlatform();
       final currentCode = int.tryParse(info.buildNumber) ?? 1;
-      final response = await _dio.get(
+      final urls = <String>[
         '${AppConstants.baseUrl}system/version/',
-        queryParameters: {
-          'platform': 'android',
-          'current_version_code': currentCode,
-        },
-        options: Options(headers: {'Accept': 'application/json'}),
-      );
-
-      final data = response.data;
-      final payload = (data is Map && data['data'] is Map) ? data['data'] as Map : data;
-      if (payload is! Map) return null;
-      if (data is Map && data['success'] == false) return null;
-
-      return AppUpdateInfo.fromPayload(
-        payload,
-        currentCode: currentCode,
-        currentVersion: info.version,
-      );
+        _fallbackVersionUrl,
+      ];
+      for (final url in urls) {
+        try {
+          final result = await _fetchVersion(url, info, currentCode);
+          if (result != null) return result;
+          debugPrint('Update check returned no data from $url');
+        } catch (e) {
+          debugPrint('Update check failed for $url: $e');
+        }
+      }
+      return null;
     } catch (e) {
       debugPrint('Update check failed: $e');
       return null;

@@ -245,7 +245,7 @@ def main() -> None:
                 "targetAndroidVersion": "Android 14 (API 34)",
                 "releaseNotes": (
                     "Voice job search in 7 Indian languages. "
-                    "SMS OTP login, instant job alerts and in-app updates."
+                    "SMS OTP login, instant job alerts and reliable in-app updates."
                 ),
             }
         },

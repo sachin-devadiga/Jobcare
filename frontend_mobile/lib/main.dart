@@ -84,23 +84,41 @@ class _AppLauncher extends ConsumerStatefulWidget {
   ConsumerState<_AppLauncher> createState() => _AppLauncherState();
 }
 
-class _AppLauncherState extends ConsumerState<_AppLauncher> {
-  bool _checked = false;
+class _AppLauncherState extends ConsumerState<_AppLauncher>
+    with WidgetsBindingObserver {
+  bool _checking = false;
+  bool _dialogShown = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A cold start can fail while the network is still coming up. Retry when
+    // the user returns to the app instead of giving up for the whole session.
+    if (state == AppLifecycleState.resumed) _checkUpdate();
+  }
+
   Future<void> _checkUpdate() async {
-    if (_checked || !mounted) return;
-    _checked = true;
+    if (_checking || _dialogShown || !mounted) return;
+    _checking = true;
     final notifier = ref.read(updateNotifierProvider);
     await notifier.checkForUpdate();
+    _checking = false;
     if (!mounted) return;
     final info = notifier.state.info;
     if (info == null || !info.isUpdateAvailable) return;
+    _dialogShown = true;
     await showDialog(
       context: context,
       barrierDismissible: !info.forceUpdate,
