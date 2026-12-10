@@ -447,7 +447,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (state.isUrgentLoading) {
       return const JcSkeletonList(horizontal: true, itemCount: 2, height: 160);
     }
-    final urgent = state.urgentJobs.take(8).toList();
+    final source = state.urgentJobs.isNotEmpty ? state.urgentJobs : state.latestJobs;
+    final urgent = source.take(8).toList();
     if (urgent.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: 168,
@@ -469,7 +470,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (state.isNearbyLoading) {
       return const JcSkeletonList(horizontal: true, itemCount: 2, height: 150);
     }
-    if (state.nearbyJobs.isEmpty) {
+    // Without a precise location, still show real jobs instead of an empty rail.
+    final source = state.nearbyJobs.isNotEmpty ? state.nearbyJobs : state.latestJobs;
+    if (source.isEmpty) {
       return Container(
         height: 44,
         alignment: Alignment.centerLeft,
@@ -479,7 +482,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       );
     }
-    final nearby = state.nearbyJobs.take(8).toList();
+    final nearby = source.take(8).toList();
     return SizedBox(
       height: 168,
       child: ListView.separated(

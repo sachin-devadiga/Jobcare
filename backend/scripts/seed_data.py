@@ -245,6 +245,12 @@ def create_sample_jobs():
                 "salary_max": j["max"],
                 "salary_type": "monthly",
                 "is_featured": random.choice([True, False]),
+                "is_urgent": random.choice([True, False]),
+                "urgency": random.choice(['high', 'medium']),
+                # Bangalore-area coordinates so "Jobs Near You" has data.
+                "latitude": 12.9716 + random.uniform(-0.15, 0.15),
+                "longitude": 77.5946 + random.uniform(-0.15, 0.15),
+                "location": j["city"],
                 "openings": random.randint(1, 5),
             },
         )

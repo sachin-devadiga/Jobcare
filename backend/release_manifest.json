@@ -1,16 +1,16 @@
 {
   "releaseEnvironment": "production",
-  "updatedAt": "2026-12-10T12:20:30Z",
+  "updatedAt": "2026-12-10T12:44:38Z",
   "apps": {
     "employee": {
       "available": true,
       "name": "JobCare Employee",
       "packageName": "com.jobcare.voice",
-      "version": "1.0.6",
-      "versionCode": 7,
+      "version": "1.0.7",
+      "versionCode": 8,
       "minimumVersionCode": 1,
       "apkUrl": "https://pub-a4be3ec63c3c410d8fe00e2a71451479.r2.dev/jobcare-employee.apk",
-      "sha256": "6c7650960708f19eea0f7984a1baca51309a1da5b332b86dd37008fc2db47f22",
+      "sha256": "2734198a8ca961f83beb20fe626a6574b35074a06db90ed6bf681b1fde395ff5",
       "fileSize": 26766199,
       "fileSizeMb": 25.53,
       "minimumAndroidVersion": "Android 7.0 (API 24) or later",
