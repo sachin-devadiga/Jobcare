@@ -3,7 +3,7 @@ import { Box, Card, CardContent, Typography, Skeleton } from '@mui/material';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 
-export default function StatsCard({ icon, label, value, subtitle, trend, color = '#818CF8', bgColor = 'rgba(129,140,248,0.1)', loading = false, onClick, prefix, suffix }) {
+export default function StatsCard({ icon, label, value, subtitle, trend, color = '#2A4D7E', bgColor = 'rgba(129,140,248,0.1)', loading = false, onClick, prefix, suffix }) {
   if (loading) {
     return (
       <Card sx={{ borderRadius: 3, bgcolor: '#1E293B' }}>

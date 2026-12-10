@@ -13,7 +13,7 @@ import {
 import { CHART_COLORS } from '@/utils/constants';
 
 const DEFAULT_FUNNEL_COLORS = [
-  '#6366F1', '#7C3AED', '#8B5CF6', '#A78BFA', '#C4B5FD',
+  '#13294B', '#A97E22', '#C2932F', '#D4A944', '#C4B5FD',
   '#22C55E', '#F59E0B', '#EF4444',
 ];
 

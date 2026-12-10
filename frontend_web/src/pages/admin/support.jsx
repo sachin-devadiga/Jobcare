@@ -110,7 +110,7 @@ export default function AdminSupportPage() {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h5" sx={{ fontWeight: 700, color: '#F1F5F9' }}>Support Tickets</Typography>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button startIcon={<AddIcon />} onClick={() => { setKbOpen(true); loadKb(); }} sx={{ color: '#94A3B8', '&:hover': { color: '#818CF8' } }}>Knowledge Base</Button>
+          <Button startIcon={<AddIcon />} onClick={() => { setKbOpen(true); loadKb(); }} sx={{ color: '#94A3B8', '&:hover': { color: '#2A4D7E' } }}>Knowledge Base</Button>
         </Box>
       </Box>
 
@@ -160,7 +160,7 @@ export default function AdminSupportPage() {
             </DialogTitle>
             <DialogContent sx={{ pt: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, pb: 2, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                <Avatar sx={{ width: 32, height: 32, bgcolor: '#818CF8', fontSize: '0.875rem' }}>{ticketDetail.user?.name?.[0] || 'U'}</Avatar>
+                <Avatar sx={{ width: 32, height: 32, bgcolor: '#2A4D7E', fontSize: '0.875rem' }}>{ticketDetail.user?.name?.[0] || 'U'}</Avatar>
                 <Box>
                   <Typography variant="body2" sx={{ fontWeight: 600, color: '#F1F5F9' }}>{ticketDetail.user?.name || 'User'}</Typography>
                   <Typography variant="caption" sx={{ color: '#64748B' }}>{formatDateTime(ticketDetail.createdAt)}</Typography>
@@ -173,7 +173,7 @@ export default function AdminSupportPage() {
                   <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2, color: '#94A3B8', textTransform: 'uppercase', fontSize: '0.75rem' }}>Conversation</Typography>
                   {(ticketDetail.replies || ticketDetail.conversation).map((reply, i) => (
                     <Box key={i} sx={{ display: 'flex', gap: 1.5, mb: 2, p: 2, borderRadius: 2, bgcolor: reply.isAdmin ? 'rgba(129,140,248,0.08)' : 'rgba(255,255,255,0.03)' }}>
-                      <Avatar sx={{ width: 28, height: 28, bgcolor: reply.isAdmin ? '#818CF8' : '#64748B', fontSize: '0.75rem' }}>{reply.user?.name?.[0] || (reply.isAdmin ? 'A' : 'U')}</Avatar>
+                      <Avatar sx={{ width: 28, height: 28, bgcolor: reply.isAdmin ? '#2A4D7E' : '#64748B', fontSize: '0.75rem' }}>{reply.user?.name?.[0] || (reply.isAdmin ? 'A' : 'U')}</Avatar>
                       <Box sx={{ flex: 1 }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                           <Typography variant="caption" sx={{ fontWeight: 600, color: '#F1F5F9' }}>{reply.user?.name || (reply.isAdmin ? 'Admin' : 'User')}</Typography>
@@ -191,7 +191,7 @@ export default function AdminSupportPage() {
             </DialogContent>
             <DialogActions sx={{ p: 2, borderTop: '1px solid rgba(255,255,255,0.06)', gap: 1 }}>
               <Button startIcon={<SendIcon />} variant="contained" onClick={handleReply} disabled={!replyText.trim() || sending}
-                sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>{sending ? 'Sending...' : 'Send Reply'}</Button>
+                sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>{sending ? 'Sending...' : 'Send Reply'}</Button>
               <Button onClick={() => handleStatusUpdate('resolved')} sx={{ color: '#4ADE80' }}>Resolve</Button>
               <Button onClick={() => handleStatusUpdate('closed')} sx={{ color: '#94A3B8' }}>Close</Button>
             </DialogActions>
@@ -209,7 +209,7 @@ export default function AdminSupportPage() {
             <TextField size="small" label="Category" value={kbForm.category} onChange={(e) => setKbForm({ ...kbForm, category: e.target.value })}
               sx={{ flex: 1, minWidth: 200, '& .MuiOutlinedInput-root': { color: '#F1F5F9', '& fieldset': { borderColor: 'rgba(255,255,255,0.12)' } }, '& .MuiInputLabel-root': { color: '#64748B' } }} />
             <Button variant="contained" onClick={handleSaveKb} disabled={!kbForm.title || !kbForm.content}
-              sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' }, flexShrink: 0 }}>
+              sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' }, flexShrink: 0 }}>
               {editingKb ? 'Update' : 'Add Article'}
             </Button>
           </Box>

@@ -19,6 +19,20 @@ Fields to extract:
 
 If a field has no data, use an empty array or 0 as appropriate. Do not hallucinate."""
 
+EXTRACT_JOB_FILTERS_PROMPT = """You are a natural-language job-search parser for an Indian blue/grey-collar job platform. The user speaks a job requirement, e.g. "I need a driver job in Bangalore with a salary above 20,000 rupees". The query may be in Hindi, English, Hinglish or other Indian languages.
+
+Return ONLY valid JSON with no markdown and no extra text, with these keys:
+- "query": string — the free-text part to search job titles/descriptions/skills (usually the role/post). Empty string if none.
+- "city": string — the requested work city/location, empty if not mentioned.
+- "salary_min": number — minimum salary asked for (monthly rupees), null if not mentioned.
+- "salary_max": number — maximum salary mentioned, null if not mentioned.
+- "job_type": string — one of full_time, part_time, contract, internship, null if not mentioned.
+- "experience_years": number — years of experience the user has, null if not mentioned.
+- "fresher": boolean — true when the user says they are a fresher / no experience.
+- "remote": boolean — true when the user asks for work-from-home / remote work.
+- "urgent": boolean — true when the user wants immediate/urgent hiring.
+Do not hallucinate values — use null/false when not mentioned."""
+
 SKILL_KEYWORDS = [
     'python', 'java', 'javascript', 'c++', 'c#', 'php', 'ruby', 'sql', 'mysql',
     'excel', 'ms excel', 'word', 'powerpoint', 'tally', 'photoshop', 'autocad',
@@ -134,3 +148,135 @@ class LLMProfileExtractionService:
             "languages": [],
             "certificates": [],
         }
+
+
+INDIAN_CITIES = [
+    'mumbai', 'delhi', 'new delhi', 'bangalore', 'bengaluru', 'hyderabad',
+    'chennai', 'kolkata', 'pune', 'ahmedabad', 'jaipur', 'surat', 'lucknow',
+    'kanpur', 'nagpur', 'indore', 'thane', 'bhopal', 'visakhapatnam',
+    'patna', 'vadodara', 'ghaziabad', 'ludhiana', 'nasik', 'nashik', 'faridabad',
+    'meerut', 'rajkot', 'varanasi', 'srinagar', 'amritsar', 'navi mumbai',
+    'gurgaon', 'gurugram', 'noida', 'coimbatore', 'kochi', 'kerala', 'goa',
+    'mangalore', 'mysore', 'dehradun', 'guwahati', 'chandigarh', 'raipur',
+    'bhubaneswar', 'hubli', 'solapur', 'jabalpur', 'ahmednagar', 'udaipur',
+]
+
+_SALARY_PATTERNS = [
+    re.compile(r'(?:above|minimum|min|at least|kam se kam|se jyada|se zyada|se upar|zada se)\s*(?:rs\.?|rupees?|₹)?\s*([\d,]+(?:\.\d+)?)\s*(k|lakh|lac|crore)?', re.IGNORECASE),
+    re.compile(r'(?:salary|payment|tankhah|vetan)[^.]{0,20}?([\d,]+(?:\.\d+)?)\s*(k|lakh|lac|crore)?', re.IGNORECASE),
+    re.compile(r'(?:rs\.?|rupees?|₹)\s*([\d,]+(?:\.\d+)?)\s*(k|lakh|lac|crore)?', re.IGNORECASE),
+    re.compile(r'([\d,]+(?:\.\d+)?)\s*(k|lakh|lac|crore)?\s*(?:rupees?|rs\.?|₹|per month|monthly)', re.IGNORECASE),
+]
+
+_UNIT_MULTIPLIER = {'k': 1000, 'lakh': 100000, 'lac': 100000, 'crore': 10000000}
+
+
+def extract_salary_floor(text):
+    """Heuristic: parse a spoken salary floor from an Indian-language query."""
+    text = text.lower().replace(',', '')
+    for pattern in _SALARY_PATTERNS:
+        match = pattern.search(text)
+        if match:
+            value = float(match.group(1))
+            unit = (match.group(2) or '').lower()
+            value *= _UNIT_MULTIPLIER.get(unit, 1)
+            if value >= 1000:  # ignore tiny numbers like "20,000" being "20"
+                return int(value)
+            # Bare small numbers like "20000" are already in rupees
+            if value >= 100:
+                return int(value * 1000) if match.group(2) else int(value)
+    return None
+
+
+class JobQueryFilterExtractor:
+    """Turns a spoken job requirement into structured search filters."""
+
+    REMOTE_WORDS = ['work from home', 'remote', 'wfh', 'ghar se kaam', 'ghar baithe']
+    FRESHER_WORDS = ['fresher', 'no experience', 'anubhav nahi', 'naya hun', 'new to work']
+    URGENT_WORDS = ['urgent', 'immediately', 'jaldi', 'turant', 'abhi']
+
+    def __init__(self):
+        self._llm = LLMProfileExtractionService()
+
+    def extract(self, transcript, language='hi'):
+        filters = self._heuristic_filters(transcript)
+        llm_filters = self._llm_filters(transcript, language)
+        # LLM result wins for fields it extracted; heuristics fill the rest.
+        if llm_filters:
+            for key, value in llm_filters.items():
+                if value in (None, '', False) and filters.get(key):
+                    continue
+                if value not in (None, ''):
+                    filters[key] = value
+        filters['transcript'] = transcript
+        return filters
+
+    def _llm_filters(self, transcript, language):
+        if not hasattr(self._llm, 'client') or self._llm.client is None:
+            return {}
+        client = getattr(self._llm, 'client', None)
+        api_key = getattr(client.api_key, 'get_secret_value', lambda: client.api_key)() if client else None
+        if not api_key or not str(api_key).startswith('sk-'):
+            return {}
+        try:
+            response = client.chat.completions.create(
+                model=self._llm.model,
+                messages=[
+                    {"role": "system", "content": EXTRACT_JOB_FILTERS_PROMPT},
+                    {"role": "user", "content": f"Language: {language}\n\nTranscript:\n{transcript}"},
+                ],
+                temperature=0.1,
+                max_tokens=400,
+                response_format={"type": "json_object"},
+            )
+            parsed = json.loads(response.choices[0].message.content.strip())
+            normalized = {}
+            for key in ('query', 'city', 'job_type'):
+                if parsed.get(key):
+                    normalized[key] = str(parsed[key]).strip()
+            if parsed.get('salary_min') is not None:
+                normalized['salary_min'] = parsed['salary_min']
+            if parsed.get('salary_max') is not None:
+                normalized['salary_max'] = parsed['salary_max']
+            if parsed.get('experience_years') is not None:
+                normalized['experience_years'] = parsed['experience_years']
+            for key in ('fresher', 'remote', 'urgent'):
+                if parsed.get(key):
+                    normalized[key] = True
+            return normalized
+        except Exception as e:
+            logger.error(f"LLM job-filter extraction failed ({e}); using heuristics", exc_info=True)
+            return {}
+
+    def _heuristic_filters(self, transcript):
+        text = transcript.lower()
+        filters = {'query': '', 'city': '', 'job_type': None, 'salary_min': None,
+                   'salary_max': None, 'experience_years': None,
+                   'fresher': False, 'remote': False, 'urgent': False}
+
+        # Salary floor / ceiling
+        filters['salary_min'] = extract_salary_floor(transcript)
+
+        # City
+        for city in INDIAN_CITIES:
+            if city in text:
+                filters['city'] = city.title()
+                break
+
+        # Flags
+        filters['remote'] = any(w in text for w in self.REMOTE_WORDS)
+        filters['fresher'] = any(w in text for w in self.FRESHER_WORDS)
+        filters['urgent'] = any(w in text for w in self.URGENT_WORDS)
+
+        # Experience years ("3 years experience")
+        match = _EXP_YEARS_RE.search(transcript)
+        if match:
+            filters['experience_years'] = int(match.group(1))
+
+        # Query = the transcript without the city mention (role words stay for the text search)
+        query = transcript
+        if filters['city']:
+            query = re.sub(re.escape(filters['city']), '', query, flags=re.IGNORECASE)
+        filters['query'] = query.strip()
+
+        return filters

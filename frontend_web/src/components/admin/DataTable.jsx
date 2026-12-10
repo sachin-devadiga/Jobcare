@@ -78,7 +78,7 @@ export default function DataTable({
           </Box>
           {onExport && (
             <Button size="small" startIcon={<FileDownloadIcon />} onClick={onExport}
-              sx={{ color: '#94A3B8', '&:hover': { color: '#818CF8' } }}>
+              sx={{ color: '#94A3B8', '&:hover': { color: '#2A4D7E' } }}>
               {exportLabel}
             </Button>
           )}
@@ -100,7 +100,7 @@ export default function DataTable({
                   sx={{ fontWeight: 600, fontSize: '0.8125rem', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap', color: '#64748B', bgcolor: '#0F172A', borderBottom: '1px solid rgba(255,255,255,0.06)', ...col.sx }}>
                   {col.sortable ? (
                     <TableSortLabel active={sortBy === col.key} direction={sortBy === col.key ? sortOrder : 'asc'} onClick={() => handleSort(col.key)}
-                      sx={{ color: '#64748B !important', '&.Mui-active': { color: '#818CF8 !important' }, '& .MuiTableSortLabel-icon': { color: '#818CF8 !important' } }}>
+                      sx={{ color: '#64748B !important', '&.Mui-active': { color: '#2A4D7E !important' }, '& .MuiTableSortLabel-icon': { color: '#2A4D7E !important' } }}>
                       {col.label}
                     </TableSortLabel>
                   ) : col.label}

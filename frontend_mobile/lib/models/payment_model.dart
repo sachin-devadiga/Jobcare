@@ -1,5 +1,22 @@
 import 'dart:convert';
 
+/// Tolerant parsing helpers (backend + legacy field names).
+String? _asString(dynamic v) => v?.toString();
+DateTime? _asDate(dynamic v) {
+  if (v == null) return null;
+  return DateTime.tryParse(v.toString());
+}
+double? _asDouble(dynamic v) {
+  if (v == null) return null;
+  if (v is num) return v.toDouble();
+  return double.tryParse(v.toString());
+}
+int? _asInt(dynamic v) {
+  if (v == null) return null;
+  if (v is num) return v.toInt();
+  return int.tryParse(v.toString());
+}
+
 enum PaymentStatus {
   pending,
   success,
@@ -27,6 +44,8 @@ enum PaymentStatus {
       case 'pending':
         return PaymentStatus.pending;
       case 'success':
+      case 'paid':
+      case 'captured':
         return PaymentStatus.success;
       case 'failed':
         return PaymentStatus.failed;
@@ -40,131 +59,125 @@ enum PaymentStatus {
   }
 }
 
+/// Mirrors the backend Payment model / PaymentSerializer:
+///   id, user, subscription, payment_for, razorpay_order_id,
+///   razorpay_payment_id, razorpay_signature, amount, currency, status,
+///   payment_data, created_at, updated_at
 class PaymentModel {
   final String id;
   final String userId;
   final String? subscriptionId;
+  final String? paymentFor;
   final double amount;
   final String currency;
   final PaymentStatus status;
-  final String? paymentMethod;
-  final String? transactionId;
-  final String? orderId;
-  final String? invoiceUrl;
-  final String? description;
-  final Map<String, dynamic>? metadata;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  final String? razorpayOrderId;
+  final String? razorpayPaymentId;
+  final String? razorpaySignature;
+  final Map<String, dynamic>? paymentData;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const PaymentModel({
     required this.id,
     required this.userId,
     this.subscriptionId,
+    this.paymentFor,
     required this.amount,
     this.currency = 'INR',
     this.status = PaymentStatus.pending,
-    this.paymentMethod,
-    this.transactionId,
-    this.orderId,
-    this.invoiceUrl,
-    this.description,
-    this.metadata,
-    required this.createdAt,
-    required this.updatedAt,
+    this.razorpayOrderId,
+    this.razorpayPaymentId,
+    this.razorpaySignature,
+    this.paymentData,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory PaymentModel.fromJson(Map<String, dynamic> json) {
     return PaymentModel(
-      id: json['id'] as String,
-      userId: json['user_id'] as String,
-      subscriptionId: json['subscription_id'] as String?,
-      amount: (json['amount'] as num).toDouble(),
-      currency: json['currency'] as String? ?? 'INR',
+      id: _asString(json['id']) ?? '',
+      userId: _asString(json['user']) ?? '',
+      subscriptionId: _asString(json['subscription']),
+      paymentFor: _asString(json['payment_for']),
+      amount: _asDouble(json['amount']) ?? 0,
+      currency: _asString(json['currency']) ?? 'INR',
       status: PaymentStatus.fromString(
-          json['status'] as String? ?? 'pending'),
-      paymentMethod: json['payment_method'] as String?,
-      transactionId: json['transaction_id'] as String?,
-      orderId: json['order_id'] as String?,
-      invoiceUrl: json['invoice_url'] as String?,
-      description: json['description'] as String?,
-      metadata: json['metadata'] as Map<String, dynamic>?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+          _asString(json['status']) ?? 'pending'),
+      razorpayOrderId: _asString(json['razorpay_order_id']),
+      razorpayPaymentId: _asString(json['razorpay_payment_id']),
+      razorpaySignature: _asString(json['razorpay_signature']),
+      paymentData: json['payment_data'] is Map<String, dynamic>
+          ? json['payment_data'] as Map<String, dynamic>
+          : null,
+      createdAt: _asDate(json['created_at']),
+      updatedAt: _asDate(json['updated_at']),
     );
   }
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'user_id': userId,
-    'subscription_id': subscriptionId,
+    'user': userId,
+    'subscription': subscriptionId,
+    'payment_for': paymentFor,
     'amount': amount,
     'currency': currency,
     'status': status.value,
-    'payment_method': paymentMethod,
-    'transaction_id': transactionId,
-    'order_id': orderId,
-    'invoice_url': invoiceUrl,
-    'description': description,
-    'metadata': metadata,
-    'created_at': createdAt.toIso8601String(),
-    'updated_at': updatedAt.toIso8601String(),
+    'razorpay_order_id': razorpayOrderId,
+    'razorpay_payment_id': razorpayPaymentId,
+    'razorpay_signature': razorpaySignature,
+    'payment_data': paymentData,
+    'created_at': createdAt?.toIso8601String(),
+    'updated_at': updatedAt?.toIso8601String(),
   };
 }
 
+/// Mirrors the backend SubscriptionPlan model / SubscriptionPlanSerializer:
+///   id, name, plan_type, description, price, billing_cycle, credits,
+///   is_active, features, sort_order, created_at, updated_at
 class SubscriptionPlan {
   final String id;
   final String name;
   final String description;
   final double price;
-  final String currency;
-  final String duration;
+  final String? planType;
+  final String? billingCycle;
+  final int? credits;
   final List<String> features;
-  final bool isPopular;
   final bool isActive;
-  final int? jobPostLimit;
-  final int? candidateViewLimit;
-  final bool hasVoiceResume;
-  final bool hasPrioritySupport;
-  final bool hasAnalytics;
-  final DateTime createdAt;
+  final int? sortOrder;
+  final DateTime? createdAt;
 
   const SubscriptionPlan({
     required this.id,
     required this.name,
-    required this.description,
+    this.description = '',
     required this.price,
-    this.currency = 'INR',
-    required this.duration,
-    required this.features,
-    this.isPopular = false,
+    this.planType,
+    this.billingCycle,
+    this.credits,
+    this.features = const [],
     this.isActive = true,
-    this.jobPostLimit,
-    this.candidateViewLimit,
-    this.hasVoiceResume = false,
-    this.hasPrioritySupport = false,
-    this.hasAnalytics = false,
-    required this.createdAt,
+    this.sortOrder,
+    this.createdAt,
   });
 
   factory SubscriptionPlan.fromJson(Map<String, dynamic> json) {
+    final featuresRaw = json['features'];
     return SubscriptionPlan(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String,
-      price: (json['price'] as num).toDouble(),
-      currency: json['currency'] as String? ?? 'INR',
-      duration: json['duration'] as String,
-      features: (json['features'] as List<dynamic>)
-          .map((e) => e as String)
-          .toList(),
-      isPopular: json['is_popular'] as bool? ?? false,
+      id: _asString(json['id']) ?? '',
+      name: _asString(json['name']) ?? '',
+      description: _asString(json['description']) ?? '',
+      price: _asDouble(json['price']) ?? 0,
+      planType: _asString(json['plan_type']),
+      billingCycle: _asString(json['billing_cycle']),
+      credits: _asInt(json['credits']),
+      features: featuresRaw is List
+          ? featuresRaw.map((e) => e.toString()).toList()
+          : const [],
       isActive: json['is_active'] as bool? ?? true,
-      jobPostLimit: json['job_post_limit'] as int?,
-      candidateViewLimit: json['candidate_view_limit'] as int?,
-      hasVoiceResume: json['has_voice_resume'] as bool? ?? false,
-      hasPrioritySupport: json['has_priority_support'] as bool? ?? false,
-      hasAnalytics: json['has_analytics'] as bool? ?? false,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      sortOrder: _asInt(json['sort_order']),
+      createdAt: _asDate(json['created_at']),
     );
   }
 
@@ -173,91 +186,112 @@ class SubscriptionPlan {
     'name': name,
     'description': description,
     'price': price,
-    'currency': currency,
-    'duration': duration,
+    'plan_type': planType,
+    'billing_cycle': billingCycle,
+    'credits': credits,
     'features': features,
-    'is_popular': isPopular,
     'is_active': isActive,
-    'job_post_limit': jobPostLimit,
-    'candidate_view_limit': candidateViewLimit,
-    'has_voice_resume': hasVoiceResume,
-    'has_priority_support': hasPrioritySupport,
-    'has_analytics': hasAnalytics,
-    'created_at': createdAt.toIso8601String(),
+    'sort_order': sortOrder,
+    'created_at': createdAt?.toIso8601String(),
   };
 }
 
+/// Mirrors the backend Subscription model / SubscriptionSerializer:
+///   id, user, plan, plan_details, status, credits_remaining, start_date,
+///   end_date, cancelled_at, auto_renew, created_at, updated_at
 class SubscriptionModel {
   final String id;
   final String userId;
-  final String planId;
-  final String? planName;
+  final String? planId;
   final SubscriptionPlan? plan;
   final String status;
-  final DateTime startDate;
-  final DateTime endDate;
+  final int? creditsRemaining;
+  final DateTime? startDate;
+  final DateTime? endDate;
   final DateTime? cancelledAt;
   final bool isAutoRenew;
-  final int? jobPostsUsed;
-  final int? candidateViewsUsed;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const SubscriptionModel({
     required this.id,
     required this.userId,
-    required this.planId,
-    this.planName,
+    this.planId,
     this.plan,
-    this.status = 'active',
-    required this.startDate,
-    required this.endDate,
+    this.status = 'pending',
+    this.creditsRemaining,
+    this.startDate,
+    this.endDate,
     this.cancelledAt,
     this.isAutoRenew = false,
-    this.jobPostsUsed,
-    this.candidateViewsUsed,
-    required this.createdAt,
-    required this.updatedAt,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory SubscriptionModel.fromJson(Map<String, dynamic> json) {
+    final planDetails = json['plan_details'];
+    final rawPlan = planDetails is Map<String, dynamic>
+        ? planDetails
+        : (json['plan'] is Map<String, dynamic>
+            ? json['plan'] as Map<String, dynamic>
+            : null);
     return SubscriptionModel(
-      id: json['id'] as String,
-      userId: json['user_id'] as String,
-      planId: json['plan_id'] as String,
-      planName: json['plan_name'] as String?,
-      plan: json['plan'] != null
-          ? SubscriptionPlan.fromJson(
-              json['plan'] as Map<String, dynamic>)
-          : null,
-      status: json['status'] as String? ?? 'active',
-      startDate: DateTime.parse(json['start_date'] as String),
-      endDate: DateTime.parse(json['end_date'] as String),
-      cancelledAt: json['cancelled_at'] != null
-          ? DateTime.parse(json['cancelled_at'] as String)
-          : null,
-      isAutoRenew: json['is_auto_renew'] as bool? ?? false,
-      jobPostsUsed: json['job_posts_used'] as int?,
-      candidateViewsUsed: json['candidate_views_used'] as int?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      id: _asString(json['id']) ?? '',
+      userId: _asString(json['user']) ?? '',
+      planId: _asString(json['plan']),
+      plan: rawPlan != null ? SubscriptionPlan.fromJson(rawPlan) : null,
+      status: _asString(json['status']) ?? 'pending',
+      creditsRemaining: _asInt(json['credits_remaining']),
+      startDate: _asDate(json['start_date']),
+      endDate: _asDate(json['end_date']),
+      cancelledAt: _asDate(json['cancelled_at']),
+      isAutoRenew: json['auto_renew'] as bool? ?? false,
+      createdAt: _asDate(json['created_at']),
+      updatedAt: _asDate(json['updated_at']),
     );
   }
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'user_id': userId,
-    'plan_id': planId,
-    'plan_name': planName,
-    'plan': plan?.toJson(),
+    'user': userId,
+    'plan': planId,
+    'plan_details': plan?.toJson(),
     'status': status,
-    'start_date': startDate.toIso8601String(),
-    'end_date': endDate.toIso8601String(),
+    'credits_remaining': creditsRemaining,
+    'start_date': startDate?.toIso8601String(),
+    'end_date': endDate?.toIso8601String(),
     'cancelled_at': cancelledAt?.toIso8601String(),
-    'is_auto_renew': isAutoRenew,
-    'job_posts_used': jobPostsUsed,
-    'candidate_views_used': candidateViewsUsed,
-    'created_at': createdAt.toIso8601String(),
-    'updated_at': updatedAt.toIso8601String(),
+    'auto_renew': isAutoRenew,
+    'created_at': createdAt?.toIso8601String(),
+    'updated_at': updatedAt?.toIso8601String(),
   };
 }
+
+/// Razorpay order payload returned by POST /payments/create-order/.
+class RazorpayOrderModel {
+  final String orderId;
+  final String? keyId;
+  final double amount;
+  final String currency;
+  final String? receipt;
+
+  const RazorpayOrderModel({
+    required this.orderId,
+    this.keyId,
+    required this.amount,
+    this.currency = 'INR',
+    this.receipt,
+  });
+
+  factory RazorpayOrderModel.fromJson(Map<String, dynamic> json) {
+    return RazorpayOrderModel(
+      orderId: _asString(json['order_id'] ?? json['razorpay_order_id'] ?? json['id']) ?? '',
+      keyId: _asString(json['key_id'] ?? json['keyId']),
+      amount: _asDouble(json['amount']) ?? 0,
+      currency: _asString(json['currency']) ?? 'INR',
+      receipt: _asString(json['receipt']),
+    );
+  }
+}
+
+String jsonEncodeDynamic(dynamic value) => jsonEncode(value);

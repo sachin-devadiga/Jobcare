@@ -102,7 +102,7 @@ export default function AdminPaymentsPage() {
           <StatsCard icon={<TrendingUpIcon />} label="MRR" value={revenueSummary?.mrr} loading={!revenueSummary} color="#4ADE80" bgColor="rgba(74,222,128,0.1)" prefix="$" />
         </Grid>
         <Grid item xs={6} md={3}>
-          <StatsCard icon={<TrendingUpIcon />} label="ARR" value={revenueSummary?.arr} loading={!revenueSummary} color="#818CF8" bgColor="rgba(129,140,248,0.1)" prefix="$" />
+          <StatsCard icon={<TrendingUpIcon />} label="ARR" value={revenueSummary?.arr} loading={!revenueSummary} color="#2A4D7E" bgColor="rgba(129,140,248,0.1)" prefix="$" />
         </Grid>
         <Grid item xs={6} md={3}>
           <StatsCard icon={<PaymentsIcon />} label="Refunds" value={revenueSummary?.totalRefunds || 0} loading={!revenueSummary} color="#F87171" bgColor="rgba(248,113,113,0.1)" />
@@ -128,7 +128,7 @@ export default function AdminPaymentsPage() {
       )}
 
       <Tabs value={tab} onChange={(_, v) => { setTab(v); setPage(0); }}
-        sx={{ mb: 2, '& .MuiTab-root': { color: '#64748B', textTransform: 'none' }, '& .Mui-selected': { color: '#818CF8' } }}>
+        sx={{ mb: 2, '& .MuiTab-root': { color: '#64748B', textTransform: 'none' }, '& .Mui-selected': { color: '#2A4D7E' } }}>
         <Tab label="Transactions" />
         <Tab label="Subscriptions" />
         <Tab label="Payouts" />

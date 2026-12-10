@@ -145,6 +145,28 @@ class StorageService {
     await delete('recent_searches');
   }
 
+  /// Recently viewed jobs — real device-persisted user activity
+  /// (secure storage), newest first, capped at 20.
+  Future<List<String>> readRecentlyViewed() async {
+    final value = await read('recently_viewed_jobs');
+    if (value == null || value.isEmpty) return [];
+    return value.split(',').where((id) => id.isNotEmpty).toList();
+  }
+
+  Future<void> addRecentlyViewed(String jobId) async {
+    final jobs = await readRecentlyViewed();
+    jobs.remove(jobId);
+    jobs.insert(0, jobId);
+    if (jobs.length > 20) {
+      jobs.removeRange(20, jobs.length);
+    }
+    await write('recently_viewed_jobs', jobs.join(','));
+  }
+
+  Future<void> clearRecentlyViewed() async {
+    await delete('recently_viewed_jobs');
+  }
+
   Future<void> setNotificationSetting(String key, bool value) async {
     final settings = await read('notification_settings');
     final map = settings != null

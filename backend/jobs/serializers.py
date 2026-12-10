@@ -35,7 +35,7 @@ class JobListSerializer(serializers.ModelSerializer):
             'category', 'job_type', 'location', 'city', 'state',
             'salary_min', 'salary_max', 'salary_type',
             'experience_min', 'experience_max',
-            'status', 'is_featured', 'is_urgent',
+            'status', 'is_featured', 'is_urgent', 'is_remote',
             'openings', 'urgency',
             'views_count', 'application_count',
             'created_at', 'expires_at',
@@ -59,7 +59,7 @@ class JobDetailSerializer(serializers.ModelSerializer):
             'job_type', 'shift_timing',
             'education_required', 'benefits',
             'openings', 'urgency',
-            'status', 'is_featured', 'is_urgent',
+            'status', 'is_featured', 'is_urgent', 'is_remote',
             'views_count', 'application_count', 'save_count',
             'created_at', 'updated_at', 'expires_at',
         ]

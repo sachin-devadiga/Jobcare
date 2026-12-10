@@ -87,7 +87,7 @@ export default function AdminUsersPage() {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h5" sx={{ fontWeight: 700, color: '#F1F5F9' }}>User Management</Typography>
         <Button startIcon={<FileDownloadIcon />} onClick={handleExport}
-          sx={{ color: '#94A3B8', '&:hover': { color: '#818CF8' } }}>Export CSV</Button>
+          sx={{ color: '#94A3B8', '&:hover': { color: '#2A4D7E' } }}>Export CSV</Button>
       </Box>
 
       <Grid container spacing={2} sx={{ mb: 3 }}>

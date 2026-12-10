@@ -46,6 +46,9 @@ class EmployeeProfile(models.Model):
     expected_salary = models.DecimalField(_('expected salary'), max_digits=12, decimal_places=2, blank=True, null=True)
     preferred_job_categories = models.JSONField(_('preferred job categories'), default=list, blank=True)
     preferred_locations = models.JSONField(_('preferred locations'), default=list, blank=True)
+    # Candidate discovery consent: when False (default) the profile is NEVER
+    # returned to employer-side discovery search. Opt-in only.
+    discovery_consent = models.BooleanField(_('appears in employer discovery'), default=False)
 
     availability = models.CharField(
         _('availability'), max_length=20,

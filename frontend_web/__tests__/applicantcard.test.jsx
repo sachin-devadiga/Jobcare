@@ -1,39 +1,44 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ApplicantCard from '@/components/applications/ApplicantCard';
 
-jest.mock('next/navigation', () => ({
+jest.mock('next/router', () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
 
 jest.mock('@/components/common/StatusBadge', () => ({ status }) => <span data-testid="status-badge">{status}</span>);
 
+// Real EmployerApplicantSerializer shape (Stage 04) — the payload omits any
+// candidate contact fields, which is exactly what this suite asserts.
 describe('ApplicantCard', () => {
   const mockApplicant = {
-    _id: '1',
-    name: 'John Doe',
-    currentPosition: 'Software Engineer',
-    location: 'Bangalore, India',
+    id: '1',
     status: 'under_review',
-    matchScore: 85,
-    skills: ['Python', 'Django', 'JavaScript', 'React'],
-    createdAt: '2024-01-15T10:00:00Z',
-    avatar: null,
+    ai_match_score: 85,
+    applied_at: '2024-01-15T10:00:00Z',
+    job_details: { id: 'j1', title: 'Delivery Driver', company_name: 'Roads Inc.', city: 'Bengaluru' },
+    candidate: {
+      id: 'u1',
+      name: 'John Doe',
+      city: 'Bengaluru',
+      skills: ['Driving (LMV)', 'Bike Riding', 'Packing', 'Delivery'],
+      experience_years: 3,
+    },
   };
 
-  test('renders applicant name', () => {
+  test('renders candidate name', () => {
     render(<ApplicantCard applicant={mockApplicant} />);
     expect(screen.getByText('John Doe')).toBeInTheDocument();
   });
 
-  test('renders applicant position', () => {
+  test('renders the applied job title', () => {
     render(<ApplicantCard applicant={mockApplicant} />);
-    expect(screen.getByText('Software Engineer')).toBeInTheDocument();
+    expect(screen.getByText('Delivery Driver · Roads Inc.')).toBeInTheDocument();
   });
 
-  test('renders applicant location', () => {
+  test('renders candidate city and experience', () => {
     render(<ApplicantCard applicant={mockApplicant} />);
-    expect(screen.getByText('Bangalore, India')).toBeInTheDocument();
+    expect(screen.getByText('Bengaluru · 3 yr exp')).toBeInTheDocument();
   });
 
   test('renders status badge', () => {
@@ -43,15 +48,14 @@ describe('ApplicantCard', () => {
 
   test('renders AI match score', () => {
     render(<ApplicantCard applicant={mockApplicant} />);
-    expect(screen.getByText('AI Match Score')).toBeInTheDocument();
     expect(screen.getByText('85%')).toBeInTheDocument();
   });
 
   test('renders skills chips', () => {
     render(<ApplicantCard applicant={mockApplicant} />);
-    expect(screen.getByText('Python')).toBeInTheDocument();
-    expect(screen.getByText('Django')).toBeInTheDocument();
-    expect(screen.getByText('JavaScript')).toBeInTheDocument();
+    expect(screen.getByText('Driving (LMV)')).toBeInTheDocument();
+    expect(screen.getByText('Bike Riding')).toBeInTheDocument();
+    expect(screen.getByText('Packing')).toBeInTheDocument();
   });
 
   test('shows +N for extra skills', () => {
@@ -60,32 +64,36 @@ describe('ApplicantCard', () => {
   });
 
   test('handles missing match score', () => {
-    const applicant = { ...mockApplicant, matchScore: 0 };
+    const applicant = { ...mockApplicant, ai_match_score: 0 };
     render(<ApplicantCard applicant={applicant} />);
-    expect(screen.queryByText('AI Match Score')).not.toBeInTheDocument();
+    expect(screen.queryByText('85%')).not.toBeInTheDocument();
   });
 
-  test('handles missing location', () => {
-    const applicant = { ...mockApplicant, location: null };
+  test('handles missing city', () => {
+    const applicant = { ...mockApplicant, candidate: { ...mockApplicant.candidate, city: null } };
     render(<ApplicantCard applicant={applicant} />);
-    expect(screen.queryByText('Bangalore, India')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bengaluru · 3 yr exp')).not.toBeInTheDocument();
   });
 
   test('handles missing skills', () => {
-    const applicant = { ...mockApplicant, skills: [] };
+    const applicant = { ...mockApplicant, candidate: { ...mockApplicant.candidate, skills: [] } };
     render(<ApplicantCard applicant={applicant} />);
-    expect(screen.queryByText('Python')).not.toBeInTheDocument();
+    expect(screen.queryByText('Driving (LMV)')).not.toBeInTheDocument();
   });
 
   test('handles unknown name', () => {
-    const applicant = { _id: '1', name: null };
+    const applicant = { ...mockApplicant, candidate: { ...mockApplicant.candidate, name: null } };
     render(<ApplicantCard applicant={applicant} />);
-    expect(screen.getByText('Unknown')).toBeInTheDocument();
+    expect(screen.getByText('Candidate')).toBeInTheDocument();
   });
 
-  test('renders with aiScore as fallback', () => {
-    const applicant = { ...mockApplicant, matchScore: null, aiScore: 92 };
-    render(<ApplicantCard applicant={applicant} />);
-    expect(screen.getByText('92%')).toBeInTheDocument();
+  test('never displays contact details (privacy by design)', () => {
+    const applicant = {
+      ...mockApplicant,
+      candidate: { ...mockApplicant.candidate, phone: '+919999999999', email: 'leak@example.com' },
+    };
+    const { container } = render(<ApplicantCard applicant={applicant} />);
+    expect(container.textContent).not.toContain('+919999999999');
+    expect(container.textContent).not.toContain('leak@example.com');
   });
 });

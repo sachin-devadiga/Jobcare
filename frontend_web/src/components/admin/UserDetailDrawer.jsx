@@ -68,7 +68,7 @@ export default function UserDetailDrawer({ open, onClose, userId, onAction }) {
         ) : user ? (
           <Box sx={{ overflow: 'auto', flex: 1 }}>
             <Box sx={{ p: 3, textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-              <Avatar src={user.avatar} sx={{ width: 80, height: 80, mx: 'auto', mb: 2, bgcolor: '#818CF8', fontSize: 32 }}>
+              <Avatar src={user.avatar} sx={{ width: 80, height: 80, mx: 'auto', mb: 2, bgcolor: '#2A4D7E', fontSize: 32 }}>
                 {(user.name?.[0] || user.email?.[0] || 'U').toUpperCase()}
               </Avatar>
               <Typography variant="h6" sx={{ fontWeight: 600 }}>{user.name || 'N/A'}</Typography>

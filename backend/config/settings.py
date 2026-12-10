@@ -15,7 +15,7 @@ SECRET_KEY = config('DJANGO_SECRET_KEY', default='django-insecure-local-developm
 if not DEBUG and SECRET_KEY.startswith('django-insecure-'):
     raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set to a secure value when DEBUG is false.')
 
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,0.0.0.0,10.0.2.2,192.168.1.4,172.16.2.226,172.16.0.1', cast=Csv())
 
 JAZZMIN_SETTINGS = {
     'site_title': 'JobCare Admin',
@@ -382,6 +382,18 @@ EXOTEL_SMS_TYPE = config('EXOTEL_SMS_TYPE', default='transactional')
 # DLT clears — a one-line config change, no code rewrite.
 AUTH_OTP_CHANNEL = config('AUTH_OTP_CHANNEL', default='email')
 
+# Active OTP provider for phone login. 'diotp' delegates code generation,
+# delivery and verification to DiOTP (https://diotp.diorbit.com); 'exotel'
+# keeps the legacy local-code + Exotel SMS path used before this switch.
+AUTH_OTP_PROVIDER = config('AUTH_OTP_PROVIDER', default='diotp')
+DIOTP_API_KEY = config('DIOTP_API_KEY', default='')
+DIOTP_BASE_URL = config(
+    'DIOTP_BASE_URL', default='https://api-diotp.diorbit.com/v1'
+).rstrip('/')
+DIOTP_CHANNEL = config('DIOTP_CHANNEL', default='sms')
+DIOTP_PURPOSE = config('DIOTP_PURPOSE', default='login')
+DIOTP_TIMEOUT = config('DIOTP_TIMEOUT', default=15, cast=int)
+
 # Plivo Configuration (replaces Firebase phone auth + powers IVR voice intake)
 PLIVO_AUTH_ID = config('PLIVO_AUTH_ID', default='')
 PLIVO_AUTH_TOKEN = config('PLIVO_AUTH_TOKEN', default='')
@@ -454,7 +466,7 @@ CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_HTTPONLY = True
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
-CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:3000,http://localhost:5173', cast=Csv())
+CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:3000,http://localhost:3001,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:3001,https://jobcare-web.pages.dev,https://jobcare.co.in,https://www.jobcare.co.in', cast=Csv())
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_METHODS = ['DELETE', 'GET', 'OPTIONS', 'PATCH', 'POST', 'PUT']
 CORS_ALLOW_HEADERS = [

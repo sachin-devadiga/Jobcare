@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../providers/providers.dart';
 import '../routes/route_names.dart';
 import '../theme/app_colors.dart';
-import '../core/localization.dart';
 
 class ProfileCompletionCard extends ConsumerWidget {
   const ProfileCompletionCard({super.key});
@@ -14,7 +13,7 @@ class ProfileCompletionCard extends ConsumerWidget {
     final profileState = ref.watch(profileProvider);
     final lang = ref.watch(languageProvider);
     final profile = profileState.employeeProfile;
-    final score = profile?.completionScore ?? 0.5;
+    final score = profile?.completionScore ?? 0.0;
     final percent = (score * 100).toInt();
 
     if (score >= 1) return const SizedBox.shrink();

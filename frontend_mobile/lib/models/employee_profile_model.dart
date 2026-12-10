@@ -23,14 +23,12 @@ class Experience {
 
   factory Experience.fromJson(Map<String, dynamic> json) {
     return Experience(
-      id: json['id'] as String,
-      company: json['company'] as String,
-      role: json['role'] as String,
-      description: json['description'] as String?,
-      startDate: DateTime.parse(json['start_date'] as String),
-      endDate: json['end_date'] != null
-          ? DateTime.parse(json['end_date'] as String)
-          : null,
+      id: json['id']?.toString() ?? '',
+      company: json['company']?.toString() ?? '',
+      role: json['role']?.toString() ?? '',
+      description: json['description']?.toString(),
+      startDate: DateTime.tryParse(json['start_date']?.toString() ?? '') ?? DateTime.now(),
+      endDate: DateTime.tryParse(json['end_date']?.toString() ?? ''),
       isCurrent: json['is_current'] as bool? ?? false,
       location: json['location'] as String?,
     );
@@ -73,17 +71,15 @@ class Education {
 
   factory Education.fromJson(Map<String, dynamic> json) {
     return Education(
-      id: json['id'] as String,
-      institution: json['institution'] as String,
-      degree: json['degree'] as String,
-      field: json['field'] as String?,
-      startDate: DateTime.parse(json['start_date'] as String),
-      endDate: json['end_date'] != null
-          ? DateTime.parse(json['end_date'] as String)
-          : null,
+      id: json['id']?.toString() ?? '',
+      institution: json['institution']?.toString() ?? '',
+      degree: json['degree']?.toString() ?? '',
+      field: json['field']?.toString(),
+      startDate: DateTime.tryParse(json['start_date']?.toString() ?? '') ?? DateTime.now(),
+      endDate: DateTime.tryParse(json['end_date']?.toString() ?? ''),
       isCurrent: json['is_current'] as bool? ?? false,
-      grade: json['grade'] as String?,
-      description: json['description'] as String?,
+      grade: json['grade']?.toString(),
+      description: json['description']?.toString(),
     );
   }
 
@@ -121,17 +117,13 @@ class Certificate {
 
   factory Certificate.fromJson(Map<String, dynamic> json) {
     return Certificate(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      issuingOrganization: json['issuing_organization'] as String?,
-      issueDate: json['issue_date'] != null
-          ? DateTime.parse(json['issue_date'] as String)
-          : null,
-      expiryDate: json['expiry_date'] != null
-          ? DateTime.parse(json['expiry_date'] as String)
-          : null,
-      credentialId: json['credential_id'] as String?,
-      credentialUrl: json['credential_url'] as String?,
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      issuingOrganization: json['issuing_organization']?.toString(),
+      issueDate: DateTime.tryParse(json['issue_date']?.toString() ?? ''),
+      expiryDate: DateTime.tryParse(json['expiry_date']?.toString() ?? ''),
+      credentialId: json['credential_id']?.toString(),
+      credentialUrl: json['credential_url']?.toString(),
     );
   }
 

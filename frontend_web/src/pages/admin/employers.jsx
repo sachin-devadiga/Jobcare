@@ -157,7 +157,7 @@ export default function AdminEmployersPage() {
         <DialogTitle sx={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>{selectedEmployer?.companyName || selectedEmployer?.company?.companyName || 'Company Details'}</Typography>
         </DialogTitle>
-        <Tabs value={detailTab} onChange={(_, v) => setDetailTab(v)} sx={{ px: 2, '& .MuiTab-root': { color: '#64748B', textTransform: 'none' }, '& .Mui-selected': { color: '#818CF8' } }}>
+        <Tabs value={detailTab} onChange={(_, v) => setDetailTab(v)} sx={{ px: 2, '& .MuiTab-root': { color: '#64748B', textTransform: 'none' }, '& .Mui-selected': { color: '#2A4D7E' } }}>
           <Tab label="Company Info" />
           <Tab label={`Jobs (${employerJobs.length})`} />
         </Tabs>

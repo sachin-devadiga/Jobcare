@@ -24,10 +24,9 @@ class AppConstants {
   static const String storageKeyLanguage = 'language';
   static const String storageKeyOnboardingSeen = 'onboarding_seen';
 
-  // OTP delivery channel. 'email' is the temporary channel while Exotel SMS
-  // is blocked on DLT approval; flip to 'sms' when DLT clears to use the
-  // phone OTP endpoints again. Must match backend AUTH_OTP_CHANNEL.
-  static const String otpChannel = 'email';
+  // OTP delivery channel. Login OTPs are delivered over SMS by DiOTP;
+  // the backend handles generation and verification through /auth/phone/*.
+  static const String otpChannel = 'sms';
 
   // Endpoints for the active OTP channel.
   static String get otpRequestEndpoint =>

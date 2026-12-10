@@ -14,9 +14,10 @@ export function ThemeContextProvider({ children }) {
     if (stored === 'dark' || stored === 'light') {
       setMode(stored);
       document.documentElement.setAttribute('data-theme', stored);
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setMode('dark');
-      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      // apna.co uses a light theme by default
+      setMode('light');
+      document.documentElement.setAttribute('data-theme', 'light');
     }
   }, []);
 

@@ -137,7 +137,7 @@ class NotificationService {
 
   Future<int> getUnreadCount() async {
     try {
-      final response = await _apiService.get('/notifications/unread-count');
+      final response = await _apiService.get('notifications/unread-count');
       final data = response.data as Map<String, dynamic>;
       return data['count'] as int? ??
           (data['data']?['unread_count'] as int? ?? 0);
@@ -148,7 +148,7 @@ class NotificationService {
 
   Future<void> markAsRead(String id) async {
     try {
-      await _apiService.put('/notifications/$id/read');
+      await _apiService.post('notifications/$id/read/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -156,7 +156,7 @@ class NotificationService {
 
   Future<void> markAllAsRead() async {
     try {
-      await _apiService.put('/notifications/read-all');
+      await _apiService.post('notifications/mark-all-read/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -164,7 +164,7 @@ class NotificationService {
 
   Future<void> deleteNotification(String id) async {
     try {
-      await _apiService.delete('/notifications/$id');
+      await _apiService.delete('notifications/$id');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -172,7 +172,7 @@ class NotificationService {
 
   Future<void> clearAll() async {
     try {
-      await _apiService.delete('/notifications');
+      await _apiService.delete('notifications');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -180,20 +180,18 @@ class NotificationService {
 
   Future<void> registerFcmToken(String token) async {
     try {
-      await _apiService.put(
-        '/notifications/fcm-token',
-        data: {'fcm_token': token},
+      await _apiService.post(
+        '/notifications/devices/',
+        data: {'fcm_token': token, 'platform': 'android'},
       );
     } on DioException catch (e) {
       throw handleException(e.error);
     }
   }
 
+  /// The backend has no device-unregister endpoint; clearing the locally
+  /// stored token is all that can be done remotely today.
   Future<void> unregisterFcmToken() async {
-    try {
-      await _apiService.delete('/notifications/fcm-token');
-    } on DioException catch (e) {
-      throw handleException(e.error);
-    }
+    return;
   }
 }

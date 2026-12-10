@@ -1,0 +1,4 @@
+name = "jobcare-web"
+compatibility_date = "2026-12-09"
+# Static export output produced by `next build` (output: 'export').
+pages_build_output_dir = "out"

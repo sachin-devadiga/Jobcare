@@ -34,8 +34,8 @@ export const getInitials = (name) => {
 };
 
 export const getAvatarColor = (name) => {
-  if (!name) return '#6366F1';
-  const colors = ['#6366F1', '#8B5CF6', '#EC4899', '#F43F5E', '#F97316', '#22C55E', '#14B8A6', '#06B6D4', '#3B82F6'];
+  if (!name) return '#13294B';
+  const colors = ['#13294B', '#C2932F', '#C2932F', '#F43F5E', '#F97316', '#22C55E', '#14B8A6', '#06B6D4', '#3B82F6'];
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash);

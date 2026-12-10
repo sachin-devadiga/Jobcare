@@ -5,86 +5,82 @@ import { useAuth } from '@/hooks/useAuth';
 
 jest.mock('@/hooks/useAuth');
 
-jest.mock('react-hook-form', () => ({
-  useForm: jest.fn(() => ({
-    register: jest.fn(() => ({})),
-    handleSubmit: jest.fn((fn) => (e) => { e?.preventDefault?.(); fn({ email: 'test@test.com', password: 'password' }); }),
-    formState: { errors: {} },
-  })),
-}));
-
-jest.mock('@hookform/resolvers/yup', () => ({
-  yupResolver: jest.fn(() => () => ({})),
-}));
-
-jest.mock('@/utils/validators', () => ({
-  loginSchema: {},
-}));
-
 describe('LoginPage', () => {
-  const mockLogin = jest.fn();
+  const loginWithPhoneOTP = jest.fn();
+  const verifyPhoneOTPCode = jest.fn();
 
   beforeEach(() => {
-    mockLogin.mockClear();
+    jest.clearAllMocks();
+    loginWithPhoneOTP.mockResolvedValue({});
+    verifyPhoneOTPCode.mockResolvedValue({});
     useAuth.mockReturnValue({
-      login: mockLogin,
+      loginWithPhoneOTP,
+      verifyPhoneOTPCode,
       loading: false,
     });
   });
 
-  test('renders login page elements', () => {
+  test('renders employer phone-login form', () => {
     render(<LoginPage />);
-    expect(screen.getByText('Welcome Back')).toBeInTheDocument();
-    expect(screen.getByText('Sign in to your employer account')).toBeInTheDocument();
-    expect(screen.getByText('Sign In')).toBeInTheDocument();
-  });
-
-  test('renders email field', () => {
-    render(<LoginPage />);
-    expect(screen.getByLabelText('Email')).toBeInTheDocument();
-  });
-
-  test('renders password field', () => {
-    render(<LoginPage />);
-    expect(screen.getByLabelText('Password')).toBeInTheDocument();
-  });
-
-  test('renders forgot password link', () => {
-    render(<LoginPage />);
-    expect(screen.getByText('Forgot password?')).toBeInTheDocument();
-  });
-
-  test('renders social login buttons', () => {
-    render(<LoginPage />);
-    expect(screen.getByText('Google')).toBeInTheDocument();
-    expect(screen.getByText('LinkedIn')).toBeInTheDocument();
-  });
-
-  test('renders sign up link', () => {
-    render(<LoginPage />);
+    expect(screen.getByText('Employer Login')).toBeInTheDocument();
+    expect(screen.getByLabelText('Phone Number')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send OTP' })).toBeInTheDocument();
     expect(screen.getByText('Create Account')).toBeInTheDocument();
   });
 
-  test('submits form on button click', async () => {
+  test('validates phone number before requesting an OTP', async () => {
     render(<LoginPage />);
-    fireEvent.click(screen.getByText('Sign In'));
+    fireEvent.change(screen.getByLabelText('Phone Number'), { target: { value: '123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send OTP' }));
+
+    expect(await screen.findByText(/Enter a valid phone number/)).toBeInTheDocument();
+    expect(loginWithPhoneOTP).not.toHaveBeenCalled();
+  });
+
+  test('normalizes the phone number and advances to the OTP step', async () => {
+    render(<LoginPage />);
+    fireEvent.change(screen.getByLabelText('Phone Number'), { target: { value: '9019808476' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send OTP' }));
+
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith({ email: 'test@test.com', password: 'password' });
+      expect(loginWithPhoneOTP).toHaveBeenCalledWith('+919019808476');
+    });
+    expect(await screen.findByText('Verify your number')).toBeInTheDocument();
+    expect(screen.getByLabelText('Enter OTP')).toBeInTheDocument();
+  });
+
+  test('verifies the OTP with the employer role', async () => {
+    render(<LoginPage />);
+    fireEvent.change(screen.getByLabelText('Phone Number'), { target: { value: '9019808476' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send OTP' }));
+    await screen.findByText('Verify your number');
+
+    fireEvent.change(screen.getByLabelText('Enter OTP'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify & Sign In' }));
+
+    await waitFor(() => {
+      expect(verifyPhoneOTPCode).toHaveBeenCalledWith('123456', '+919019808476', 'employer');
     });
   });
 
-  test('disables button when loading', () => {
+  test('can go back to the phone step from the OTP step', async () => {
+    render(<LoginPage />);
+    fireEvent.change(screen.getByLabelText('Phone Number'), { target: { value: '9019808476' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send OTP' }));
+    await screen.findByText('Verify your number');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change number' }));
+    expect(screen.getByText('Employer Login')).toBeInTheDocument();
+    expect(screen.getByLabelText('Phone Number')).toBeInTheDocument();
+  });
+
+  test('disables the send button while loading', () => {
     useAuth.mockReturnValue({
-      login: mockLogin,
+      loginWithPhoneOTP,
+      verifyPhoneOTPCode,
       loading: true,
     });
     render(<LoginPage />);
-    expect(screen.getByRole('button', { name: 'Sign In' })).toBeDisabled();
-  });
-
-  test('toggles password visibility', () => {
-    render(<LoginPage />);
-    const toggleBtn = screen.getByRole('button', { name: '' });
-    fireEvent.click(toggleBtn);
+    expect(screen.getByRole('button', { name: 'Send OTP' })).toBeDisabled();
   });
 });

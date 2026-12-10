@@ -176,7 +176,7 @@ class ChatService {
       if (search != null && search.isNotEmpty) {
         queryParams['search'] = search;
       }
-      final response = await _apiService.get('/chat/conversations/', queryParameters: queryParams);
+      final response = await _apiService.get('chat/conversations/', queryParameters: queryParams);
       return (response.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
     } on DioException catch (e) {
       throw handleException(e.error);
@@ -185,7 +185,7 @@ class ChatService {
 
   Future<Map<String, dynamic>> getConversation(String id) async {
     try {
-      final response = await _apiService.get('/chat/conversations/$id/');
+      final response = await _apiService.get('chat/conversations/$id/');
       return (response.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
     } on DioException catch (e) {
       throw handleException(e.error);
@@ -198,7 +198,7 @@ class ChatService {
     String? subject,
   }) async {
     try {
-      final response = await _apiService.post('/chat/conversations/', data: {
+      final response = await _apiService.post('chat/conversations/', data: {
         if (participantIds != null) 'participant_ids': participantIds,
         if (jobId != null) 'job': jobId,
         if (subject != null) 'subject': subject,
@@ -223,7 +223,7 @@ class ChatService {
 
   Future<Map<String, dynamic>> sendMessageRest(String conversationId, String content, {String? attachmentUrl, String messageType = 'text'}) async {
     try {
-      final response = await _apiService.post('/chat/conversations/$conversationId/messages/', data: {
+      final response = await _apiService.post('chat/conversations/$conversationId/messages/', data: {
         'content': content,
         'message_type': messageType,
         if (attachmentUrl != null) 'attachment_url': attachmentUrl,
@@ -236,7 +236,7 @@ class ChatService {
 
   Future<void> markAsReadRest(String conversationId) async {
     try {
-      await _apiService.post('/chat/messages/mark-read/', data: {
+      await _apiService.post('chat/messages/mark-read/', data: {
         'conversation_id': conversationId,
       });
     } on DioException catch (e) {
@@ -246,7 +246,7 @@ class ChatService {
 
   Future<int> getUnreadCount() async {
     try {
-      final response = await _apiService.get('/chat/messages/unread-count/');
+      final response = await _apiService.get('chat/messages/unread-count/');
       final data = (response.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
       return data['unread_count'] as int;
     } on DioException catch (e) {

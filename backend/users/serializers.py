@@ -16,7 +16,7 @@ class EmployeeProfileSerializer(serializers.ModelSerializer):
             'skills', 'experience_years', 'education', 'experiences', 'languages', 'certificates',
             'resume_url', 'voice_resume_url', 'expected_salary',
             'preferred_job_categories', 'preferred_locations',
-            'availability', 'aadhaar_number', 'aadhaar_verified',
+            'availability', 'discovery_consent', 'aadhaar_number', 'aadhaar_verified',
             'profile_completion_score', 'is_profile_complete',
             'created_at', 'updated_at',
         ]

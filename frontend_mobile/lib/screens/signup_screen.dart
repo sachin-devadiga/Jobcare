@@ -6,7 +6,6 @@ import '../providers/providers.dart';
 import '../providers/auth_provider.dart';
 import '../routes/route_names.dart';
 import '../theme/app_colors.dart';
-import '../core/utils.dart';
 import '../core/localization.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {

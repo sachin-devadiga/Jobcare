@@ -17,15 +17,17 @@ class CategoryChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(languageProvider);
+    final textTheme = Theme.of(context).textTheme;
     
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 100,
-        margin: const EdgeInsets.only(right: 16, top: 4, bottom: 12),
+        width: 104,
+        margin: const EdgeInsets.only(right: 12, top: 4, bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
               color: AppColors.primary.withOpacity(0.04),
@@ -35,40 +37,59 @@ class CategoryChip extends ConsumerWidget {
           ],
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 54,
-              height: 54,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 _getCategoryIcon(category.name),
                 color: AppColors.primary,
-                size: 26,
+                size: 24,
               ),
             ),
-            const SizedBox(height: 12),
-            Text(
-              _getLocalizedCategoryName(category.name, lang),
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 13,
-                color: AppColors.primary,
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                _getLocalizedCategoryName(category.name, lang),
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primary,
+                  fontSize: 12.5,
+                ) ?? const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primary,
+                  fontSize: 12.5,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
             Text(
-              lang == 'en' ? '${category.jobCount} Jobs' : (lang == 'hi' ? '${category.jobCount} नौकरियां' : '${category.jobCount} ಕೆಲಸಗಳು'),
-              style: TextStyle(
-                fontSize: 11,
+              lang == 'en'
+                  ? '${category.jobCount} Jobs'
+                  : (lang == 'hi' ? '${category.jobCount} नौकरियां' : '${category.jobCount}'),
+              textAlign: TextAlign.center,
+              style: textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: AppColors.textSecondary,
+                fontSize: 11,
+              ) ?? const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+                fontSize: 11,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -83,12 +104,12 @@ class CategoryChip extends ConsumerWidget {
       'Construction': {'hi': 'निर्माण', 'kn': 'ನಿರ್ಮಾಣ'},
       'Delivery': {'hi': 'डिलीवरी', 'kn': 'ಡೆಲಿವರಿ'},
       'Driver': {'hi': 'ड्राइवर', 'kn': 'ಚಾಲಕ'},
-      'Cleaning': {'hi': 'सफाई', 'kn': 'ಶುಚಿಗೊಳಿಸುವಿಕೆ'},
+      'Cleaning': {'hi': 'सफाई', 'kn': 'ಶುಚಿಗolah'},
       'Security': {'hi': 'सुरक्षा', 'kn': 'ಭದ್ರತೆ'},
       'Cooking': {'hi': 'खाना बनाना', 'kn': 'ಅಡುಗೆ'},
       'Warehouse': {'hi': 'गोदाम', 'kn': 'ಗೋದಾಮು'},
-      'Factory': {'hi': 'फैक्ट्री', 'kn': 'ಕಾರ್ಖಾನೆ'},
-      'Retail': {'hi': 'रिटेल', 'kn': 'ಚಿಲ್ಲರೆ ಮಾರಾಟ'},
+      'Factory': {'hi': 'फैक्ट्री', 'kn': 'ಕಾರ్ఖaneo'},
+      'Retail': {'hi': 'रिटेल', 'kn': 'ಚಿಲ್ಲರೆ mercado'},
     };
     
     return map[name]?[lang] ?? name;

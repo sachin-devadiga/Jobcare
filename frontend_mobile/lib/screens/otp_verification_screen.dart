@@ -60,26 +60,52 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   Future<void> _verifyOtp(String otp) async {
     if (otp.length != 6) return;
     setState(() => _isVerifying = true);
-
     try {
-      if (widget.phone != null) {
-        await ref.read(authProvider.notifier).verifyOtp(widget.phone!, otp);
-      }
-
+      final phone = widget.phone ?? '';
+      await ref.read(authProvider.notifier).verifyOtp(phone, otp);
       if (!mounted) return;
       final authState = ref.read(authProvider);
       if (authState.status == AuthStatus.authenticated) {
         context.go(RouteNames.home);
+      } else if (authState.failure != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(authState.failure!.message), backgroundColor: Colors.red),
+        );
       }
-    } catch (_) {} finally {
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
       if (mounted) setState(() => _isVerifying = false);
+    }
+  }
+
+  Future<void> _resendOtp() async {
+    final phone = widget.phone ?? '';
+    if (phone.isEmpty) return;
+    _startResendTimer();
+    await ref.read(authProvider.notifier).sendOtp(phone);
+    if (!mounted) return;
+    final failure = ref.read(authProvider).failure;
+    if (failure != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(failure.message), backgroundColor: Colors.red),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final lang = ref.watch(languageProvider);
-    final displayPhone = widget.phone != null ? '+91 ${widget.phone}' : '';
+    final rawPhone = widget.phone ?? '';
+    final displayPhone = rawPhone.isEmpty
+        ? ''
+        : (rawPhone.startsWith('+')
+            ? rawPhone
+            : '+91 ${rawPhone.replaceAll(RegExp(r'[^0-9]'), '')}');
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -147,7 +173,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                   const SizedBox(height: 8),
                   _canResend
                     ? TextButton(
-                        onPressed: () => _startResendTimer(),
+                        onPressed: _resendOtp,
                         child: Text(AppStrings.get('resend', lang), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
                       )
                     : Text('${AppStrings.get('resend_in', lang)} $_resendTimer s', style: const TextStyle(color: Colors.grey)),

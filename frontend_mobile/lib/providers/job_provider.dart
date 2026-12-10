@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/job_model.dart';
+import '../models/job_search_filters.dart';
 import '../models/category_model.dart';
 import '../repositories/job_repository.dart';
+import '../services/storage_service.dart';
 import '../core/error.dart';
 
 class JobState {
@@ -9,16 +11,22 @@ class JobState {
   final List<JobModel> recommendedJobs;
   final List<JobModel> nearbyJobs;
   final List<JobModel> savedJobs;
+  final List<JobModel> urgentJobs;
+  final List<JobModel> latestJobs;
+  final List<JobModel> recentlyViewed;
   final List<CategoryModel> categories;
   final List<String> trendingSkills;
   final JobModel? selectedJob;
+  final JobSearchFilters activeFilters;
   final bool isLoading;
   final bool isLoadingMore;
   final bool isRecommendedLoading;
   final bool isNearbyLoading;
   final bool isSavedLoading;
+  final bool isUrgentLoading;
   final Failure? failure;
   final int currentPage;
+  final int totalPages;
   final bool hasMore;
   final String? searchQuery;
 
@@ -27,16 +35,22 @@ class JobState {
     this.recommendedJobs = const [],
     this.nearbyJobs = const [],
     this.savedJobs = const [],
+    this.urgentJobs = const [],
+    this.latestJobs = const [],
+    this.recentlyViewed = const [],
     this.categories = const [],
     this.trendingSkills = const [],
     this.selectedJob,
+    this.activeFilters = const JobSearchFilters(),
     this.isLoading = false,
     this.isLoadingMore = false,
     this.isRecommendedLoading = false,
     this.isNearbyLoading = false,
     this.isSavedLoading = false,
+    this.isUrgentLoading = false,
     this.failure,
     this.currentPage = 1,
+    this.totalPages = 1,
     this.hasMore = true,
     this.searchQuery,
   });
@@ -46,16 +60,22 @@ class JobState {
     List<JobModel>? recommendedJobs,
     List<JobModel>? nearbyJobs,
     List<JobModel>? savedJobs,
+    List<JobModel>? urgentJobs,
+    List<JobModel>? latestJobs,
+    List<JobModel>? recentlyViewed,
     List<CategoryModel>? categories,
     List<String>? trendingSkills,
     JobModel? selectedJob,
+    JobSearchFilters? activeFilters,
     bool? isLoading,
     bool? isLoadingMore,
     bool? isRecommendedLoading,
     bool? isNearbyLoading,
     bool? isSavedLoading,
+    bool? isUrgentLoading,
     Failure? failure,
     int? currentPage,
+    int? totalPages,
     bool? hasMore,
     String? searchQuery,
   }) {
@@ -64,16 +84,22 @@ class JobState {
       recommendedJobs: recommendedJobs ?? this.recommendedJobs,
       nearbyJobs: nearbyJobs ?? this.nearbyJobs,
       savedJobs: savedJobs ?? this.savedJobs,
+      urgentJobs: urgentJobs ?? this.urgentJobs,
+      latestJobs: latestJobs ?? this.latestJobs,
+      recentlyViewed: recentlyViewed ?? this.recentlyViewed,
       categories: categories ?? this.categories,
       trendingSkills: trendingSkills ?? this.trendingSkills,
       selectedJob: selectedJob ?? this.selectedJob,
+      activeFilters: activeFilters ?? this.activeFilters,
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       isRecommendedLoading: isRecommendedLoading ?? this.isRecommendedLoading,
       isNearbyLoading: isNearbyLoading ?? this.isNearbyLoading,
       isSavedLoading: isSavedLoading ?? this.isSavedLoading,
+      isUrgentLoading: isUrgentLoading ?? this.isUrgentLoading,
       failure: failure,
       currentPage: currentPage ?? this.currentPage,
+      totalPages: totalPages ?? this.totalPages,
       hasMore: hasMore ?? this.hasMore,
       searchQuery: searchQuery ?? this.searchQuery,
     );
@@ -82,8 +108,98 @@ class JobState {
 
 class JobNotifier extends StateNotifier<JobState> {
   final JobRepository _jobRepository;
+  final StorageService _storageService;
 
-  JobNotifier(this._jobRepository) : super(const JobState());
+  JobNotifier(this._jobRepository, this._storageService) : super(const JobState());
+
+  /// Urgent hiring rail on the home screen.
+  Future<void> fetchUrgentJobs() async {
+    state = state.copyWith(isUrgentLoading: true);
+    try {
+      final jobs = await _jobRepository.getUrgentJobs();
+      state = state.copyWith(urgentJobs: jobs, isUrgentLoading: false);
+    } on Failure catch (_) {
+      state = state.copyWith(isUrgentLoading: false);
+    }
+  }
+
+  /// Latest postings rail on the home screen.
+  Future<void> fetchLatestJobs({int limit = 10}) async {
+    try {
+      final jobs = await _jobRepository.getLatestJobs(limit: limit);
+      state = state.copyWith(latestJobs: jobs);
+    } on Failure catch (_) {}
+  }
+
+  /// Records a job view (real device persistence) and refreshes the rail.
+  Future<void> viewJob(JobModel job) async {
+    await _storageService.addRecentlyViewed(job.id);
+    await _refreshRecentlyViewed();
+  }
+
+  Future<void> _refreshRecentlyViewed() async {
+    final ids = await _storageService.readRecentlyViewed();
+    if (ids.isEmpty) {
+      state = state.copyWith(recentlyViewed: const []);
+      return;
+    }
+    // Fetch details for at most the first 6 ids.
+    final limited = ids.take(6).toList();
+    final jobs = <JobModel>[];
+    for (final id in limited) {
+      try {
+        jobs.add(await _jobRepository.getJobById(id));
+      } on Failure catch (_) {
+        break; // stop early on network failure; keep what we have
+      }
+    }
+    if (mounted) state = state.copyWith(recentlyViewed: jobs);
+  }
+
+  Future<void> fetchRecentlyViewed() => _refreshRecentlyViewed();
+
+  Future<void> clearRecentlyViewed() async {
+    await _storageService.clearRecentlyViewed();
+    state = state.copyWith(recentlyViewed: const []);
+  }
+
+  /// Applies the full filter set to the structured search endpoint.
+  Future<void> applyFilters(JobSearchFilters filters, {bool refresh = true}) async {
+    state = state.copyWith(
+      isLoading: refresh,
+      activeFilters: filters,
+      currentPage: 1,
+      hasMore: true,
+      searchQuery: filters.query,
+    );
+    try {
+      final jobs = await _jobRepository.searchWithFilters(filters);
+      state = state.copyWith(jobs: jobs, isLoading: false, failure: null);
+    } on Failure catch (e) {
+      state = state.copyWith(isLoading: false, failure: e);
+    }
+  }
+
+  /// Merges a fetched page (used by the jobs screen when filters are active).
+  void mergeLoadedPage(
+    List<JobModel> results, {
+    required int page,
+    required bool hasMore,
+    required bool append,
+  }) {
+    state = state.copyWith(
+      jobs: append ? [...state.jobs, ...results] : results,
+      currentPage: page,
+      hasMore: hasMore,
+      isLoading: false,
+      isLoadingMore: false,
+    );
+  }
+
+  /// Updates filters without refetching (used by the filter sheet).
+  void updateFilters(JobSearchFilters filters) {
+    state = state.copyWith(activeFilters: filters);
+  }
 
   Future<void> fetchJobs({bool refresh = false}) async {
     if (refresh) {
@@ -172,7 +288,9 @@ class JobNotifier extends StateNotifier<JobState> {
     try {
       final categories = await _jobRepository.getCategories();
       state = state.copyWith(categories: categories);
-    } on Failure catch (_) {}
+    } on Failure catch (_) {
+      // Non-critical: keep the previous list on refresh failure.
+    }
   }
 
   Future<void> fetchTrendingSkills() async {
@@ -226,11 +344,18 @@ class JobNotifier extends StateNotifier<JobState> {
     await Future.wait([
       fetchJobs(refresh: true),
       fetchRecommendedJobs(),
+      fetchUrgentJobs(),
+      fetchLatestJobs(),
       if (latitude != null && longitude != null)
         fetchNearbyJobs(latitude: latitude, longitude: longitude),
       fetchCategories(),
       fetchTrendingSkills(),
     ]);
+    await _refreshRecentlyViewed();
+  }
+
+  void setLoading(bool value) {
+    state = state.copyWith(isLoading: value);
   }
 
   void setSelectedJob(JobModel? job) {

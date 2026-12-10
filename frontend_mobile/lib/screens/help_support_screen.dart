@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_colors.dart';
 import '../providers/providers.dart';
-import '../core/localization.dart';
 
 class HelpSupportScreen extends ConsumerStatefulWidget {
   const HelpSupportScreen({super.key});
@@ -45,13 +44,7 @@ class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
                   icon: Icons.email_outlined,
                   onTap: () => _launch(Uri(scheme: 'mailto', path: 'support@blieve.in')),
                 ),
-                _buildContactCard(
-                  title: lang == 'hi' ? 'व्हाट्सएप चैट' : (lang == 'kn' ? 'ವಾಟ್ಸಾಪ್ ಚಾಟ್' : 'WhatsApp Support'),
-                  subtitle: '+91 9876543210',
-                  icon: Icons.chat_outlined,
-                  onTap: () => _launch(Uri.parse('https://wa.me/919876543210')),
-                ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 4),
                 Text(lang == 'hi' ? 'अक्सर पूछे जाने वाले सवाल' : (lang == 'kn' ? 'ಪದೇ ಪದೇ ಕೇಳಲಾಗುವ ಪ್ರಶ್ನೆಗಳು' : 'Common Questions'), 
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary)),
                 const SizedBox(height: 12),

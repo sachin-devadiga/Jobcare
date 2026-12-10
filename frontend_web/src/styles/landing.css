@@ -1,0 +1,189 @@
+/* ============================================================
+   JobCare Voice – apna.co-style landing page animations & theme
+   ============================================================ */
+
+:root {
+  --apna-green: #1F8268;
+  --apna-green-dark: #1a6b56;
+  --apna-green-light: #E8F5F1;
+  --apna-ink: #190A28;
+  --apna-muted: #8C8594;
+  --apna-border: #E8E7EA;
+  --apna-mint: #F1FAF7;
+  --apna-yellow: #FFD166;
+  --apna-blue: #83BDE4;
+}
+
+/* Hero entrance animations */
+@keyframes apnaFadeDown {
+  from { opacity: 0; transform: translateY(-24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes apnaFadeUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes apnaSlideRight {
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes apnaSlideLeft {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes apnaFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes apnaPulseRing {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  70% { transform: scale(1.3); opacity: 0; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+
+@keyframes apnaWave {
+  0%, 100% { transform: scaleY(0.4); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes apnaShimmerMove {
+  0% { left: -100%; }
+  100% { left: 200%; }
+}
+
+@keyframes apnaMarquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes apnaCountPop {
+  0% { transform: scale(0.8); opacity: 0; }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Entrance utility classes */
+.apna-fade-down { animation: apnaFadeDown 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.apna-fade-up { animation: apnaFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.apna-slide-right { animation: apnaSlideRight 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.apna-slide-left { animation: apnaSlideLeft 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.apna-float { animation: apnaFloat 4s ease-in-out infinite; }
+.apna-pop { animation: apnaCountPop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* Staggered delays */
+.apna-delay-1 { animation-delay: 0.1s; }
+.apna-delay-2 { animation-delay: 0.2s; }
+.apna-delay-3 { animation-delay: 0.3s; }
+.apna-delay-4 { animation-delay: 0.4s; }
+.apna-delay-5 { animation-delay: 0.5s; }
+.apna-delay-6 { animation-delay: 0.6s; }
+
+/* Voice button pulse ring */
+.apna-voice-ring {
+  position: relative;
+}
+.apna-voice-ring::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: rgba(31, 130, 104, 0.25);
+  animation: apnaPulseRing 2s ease-out infinite;
+  z-index: -1;
+}
+
+/* Voice waveform bars */
+.apna-wave-bar {
+  display: inline-block;
+  width: 3px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--apna-green);
+  animation: apnaWave 1s ease-in-out infinite;
+  margin: 0 2px;
+  transform-origin: center;
+}
+
+/* Trending marquee */
+.apna-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: apnaMarquee 30s linear infinite;
+}
+.apna-marquee-track:hover { animation-play-state: paused; }
+
+/* Search bar shine */
+.apna-search-shine {
+  position: relative;
+  overflow: hidden;
+}
+.apna-search-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  animation: apnaShimmerMove 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Card hover lift */
+.apna-card-hover {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+.apna-card-hover:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 28px rgba(25, 10, 40, 0.12) !important;
+}
+
+/* Navbar link underline animation */
+.apna-nav-link {
+  position: relative;
+}
+.apna-nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--apna-green);
+  transition: width 0.25s ease;
+}
+.apna-nav-link:hover::after { width: 100%; }
+
+/* Gradient mesh background for hero */
+.apna-hero-mesh {
+  background-color: #F6FCFA;
+  background-image:
+    radial-gradient(circle at 12% 20%, rgba(31,130,104,0.10) 0%, transparent 35%),
+    radial-gradient(circle at 88% 30%, rgba(131,189,228,0.14) 0%, transparent 35%),
+    radial-gradient(circle at 50% 90%, rgba(255,209,102,0.10) 0%, transparent 40%);
+}
+
+/* Scroll reveal (IntersectionObserver-driven) */
+.apna-reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.apna-reveal.apna-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .apna-fade-down, .apna-fade-up, .apna-slide-right, .apna-slide-left,
+  .apna-float, .apna-pop, .apna-voice-ring::before, .apna-wave-bar,
+  .apna-marquee-track, .apna-search-shine::after {
+    animation: none !important;
+  }
+  .apna-reveal { opacity: 1; transform: none; transition: none; }
+}

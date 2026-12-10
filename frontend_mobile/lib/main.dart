@@ -7,11 +7,17 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'providers/providers.dart';
+import 'providers/update_provider.dart';
+import 'widgets/update_dialog.dart';
 import 'routes/app_router.dart';
 import 'theme/app_theme.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
+
+// Riverpod provider for the OTA update notifier (works inside ProviderScope).
+final updateNotifierProvider =
+    ChangeNotifierProvider<UpdateNotifier>((ref) => UpdateNotifier());
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -41,8 +47,6 @@ void main() async {
       const InitializationSettings(android: androidSettings, iOS: iosSettings),
     );
   } on FirebaseException catch (error, stackTrace) {
-    // Do not silently continue with an unconfigured Firebase app. Phone
-    // authentication depends on this initialization having succeeded.
     debugPrint(
       'Firebase initialization failed: code=${error.code} '
       'message=${error.message}\n$stackTrace',
@@ -63,8 +67,6 @@ class JobCareVoiceApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // CRITICAL: ScreenUtilInit MUST be a constant root that NEVER rebuilds.
-    // Rebuilding this widget during transitions causes the '_dependents.isEmpty' crash.
     return ScreenUtilInit(
       designSize: const Size(390, 844),
       minTextAdapt: true,
@@ -75,12 +77,39 @@ class JobCareVoiceApp extends StatelessWidget {
   }
 }
 
-class _AppLauncher extends ConsumerWidget {
+class _AppLauncher extends ConsumerStatefulWidget {
   const _AppLauncher();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Only the content inside rebuilds when state changes
+  ConsumerState<_AppLauncher> createState() => _AppLauncherState();
+}
+
+class _AppLauncherState extends ConsumerState<_AppLauncher> {
+  bool _checked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
+  }
+
+  Future<void> _checkUpdate() async {
+    if (_checked || !mounted) return;
+    _checked = true;
+    final notifier = ref.read(updateNotifierProvider);
+    await notifier.checkForUpdate();
+    if (!mounted) return;
+    final info = notifier.state.info;
+    if (info == null || !info.isUpdateAvailable) return;
+    await showDialog(
+      context: context,
+      barrierDismissible: !info.forceUpdate,
+      builder: (_) => UpdateDialog(info: info, force: info.forceUpdate),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
     final lang = ref.watch(languageProvider);

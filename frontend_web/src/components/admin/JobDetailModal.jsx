@@ -80,7 +80,7 @@ export default function JobDetailModal({ open, onClose, jobId, onAction }) {
               </Box>
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
                 <Chip label={formatJobType(job.type)} size="small" sx={{ bgcolor: 'rgba(96,165,250,0.15)', color: '#60A5FA', fontWeight: 500 }} />
-                <Chip label={formatExperienceLevel(job.experienceLevel)} size="small" sx={{ bgcolor: 'rgba(129,140,248,0.15)', color: '#818CF8', fontWeight: 500 }} />
+                <Chip label={formatExperienceLevel(job.experienceLevel)} size="small" sx={{ bgcolor: 'rgba(129,140,248,0.15)', color: '#2A4D7E', fontWeight: 500 }} />
                 {job.category && <Chip label={job.category.name || job.category} size="small" sx={{ bgcolor: 'rgba(74,222,128,0.15)', color: '#4ADE80', fontWeight: 500 }} />}
                 {job.isFeatured && <Chip icon={<StarIcon />} label="Featured" size="small" sx={{ bgcolor: 'rgba(251,191,36,0.15)', color: '#FBBF24', fontWeight: 500 }} />}
                 {job.isFlagged && <Chip icon={<FlagIcon />} label="Flagged" size="small" sx={{ bgcolor: 'rgba(248,113,113,0.15)', color: '#F87171', fontWeight: 500 }} />}

@@ -2,16 +2,43 @@ import api from './api';
 
 export const login = async (credentials) => {
   const { data } = await api.post('/auth/login', credentials);
-  return data;
+  const payload = data?.data || {};
+  // Backend envelope: {success, data: {user, access, refresh}}
+  return {
+    accessToken: payload.access,
+    refreshToken: payload.refresh,
+    user: payload.user,
+    success: data?.success,
+  };
 };
 
 export const register = async (userData) => {
-  const { data } = await api.post('/auth/register', userData);
-  return data;
+  const { data } = await api.post('/auth/register', {
+    name: userData.name || userData.companyName || '',
+    email: userData.email,
+    phone: userData.phone || undefined,
+    password: userData.password,
+    confirm_password: userData.confirmPassword || userData.confirm_password,
+    role: userData.role || 'employer',
+  });
+  // Backend sends an OTP to the email — no tokens until verification.
+  return { success: data?.success, user: data?.data, otpRequired: true };
 };
 
 export const refreshToken = async (refreshToken) => {
-  const { data } = await api.post('/auth/refresh-token', { refreshToken });
+  const { data } = await api.post('/auth/refresh', { refresh: refreshToken });
+  return data;
+};
+
+export const sendPhoneOTP = async (phone) => {
+  const { data } = await api.post('/auth/phone/send-otp/', { phone });
+  return data;
+};
+
+export const verifyPhoneOTP = async (phone, otp, role) => {
+  const payload = { phone, otp };
+  if (role) payload.role = role;
+  const { data } = await api.post('/auth/phone/verify/', payload);
   return data;
 };
 
@@ -36,7 +63,7 @@ export const getProfile = async () => {
 };
 
 export const updateProfile = async (profileData) => {
-  const { data } = await api.put('/auth/profile', profileData);
+  const { data } = await api.patch('/auth/profile', profileData);
   return data;
 };
 

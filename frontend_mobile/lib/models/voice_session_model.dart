@@ -141,7 +141,7 @@ class VoiceSessionModel {
       isSuccessful: json['is_successful'] as bool? ?? true,
       errorMessage: json['error_message'] as String?,
       metadata: json['metadata'] as Map<String, dynamic>?,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 

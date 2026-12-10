@@ -16,7 +16,7 @@ import { formatDate, formatRelativeTime, formatCurrency } from '@/utils/formatte
 import adminService from '@/services/adminService';
 import { toast } from 'react-toastify';
 
-const CHART_COLORS = ['#818CF8', '#A78BFA', '#F472B6', '#FB923C', '#FBBF24', '#4ADE80', '#2DD4BF', '#38BDF8'];
+const CHART_COLORS = ['#2A4D7E', '#D4A944', '#D4A944', '#FB923C', '#FBBF24', '#4ADE80', '#2DD4BF', '#38BDF8'];
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
@@ -64,7 +64,7 @@ export default function AdminDashboardPage() {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h5" sx={{ fontWeight: 700, color: '#F1F5F9' }}>Admin Dashboard</Typography>
         <Button startIcon={<RefreshIcon />} onClick={fetchData} disabled={loading}
-          sx={{ color: '#94A3B8', '&:hover': { color: '#818CF8' } }}>Refresh</Button>
+          sx={{ color: '#94A3B8', '&:hover': { color: '#2A4D7E' } }}>Refresh</Button>
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2, bgcolor: 'rgba(248,113,113,0.15)', color: '#F87171' }}>{error}</Alert>}
@@ -74,13 +74,13 @@ export default function AdminDashboardPage() {
           <StatsCard icon={<PeopleIcon />} label="Total Users" value={stats?.totalUsers} trend={stats?.userTrend} loading={loading} color="#60A5FA" bgColor="rgba(96,165,250,0.1)" />
         </Grid>
         <Grid item xs={12} sm={6} md={4} lg={2}>
-          <StatsCard icon={<BusinessIcon />} label="Total Employers" value={stats?.totalEmployers} trend={stats?.employerTrend} loading={loading} color="#818CF8" bgColor="rgba(129,140,248,0.1)" />
+          <StatsCard icon={<BusinessIcon />} label="Total Employers" value={stats?.totalEmployers} trend={stats?.employerTrend} loading={loading} color="#2A4D7E" bgColor="rgba(129,140,248,0.1)" />
         </Grid>
         <Grid item xs={12} sm={6} md={4} lg={2}>
           <StatsCard icon={<WorkIcon />} label="Total Jobs" value={stats?.totalJobs} trend={stats?.jobTrend} loading={loading} color="#4ADE80" bgColor="rgba(74,222,128,0.1)" />
         </Grid>
         <Grid item xs={12} sm={6} md={4} lg={2}>
-          <StatsCard icon={<DescriptionIcon />} label="Applications" value={stats?.totalApplications} trend={stats?.applicationTrend} loading={loading} color="#F472B6" bgColor="rgba(244,114,182,0.1)" />
+          <StatsCard icon={<DescriptionIcon />} label="Applications" value={stats?.totalApplications} trend={stats?.applicationTrend} loading={loading} color="#D4A944" bgColor="rgba(244,114,182,0.1)" />
         </Grid>
         <Grid item xs={12} sm={6} md={4} lg={2}>
           <StatsCard icon={<PaymentsIcon />} label="Revenue" value={stats?.totalRevenue} trend={stats?.revenueTrend} loading={loading} color="#FBBF24" bgColor="rgba(251,191,36,0.1)" prefix="$" />
@@ -100,12 +100,12 @@ export default function AdminDashboardPage() {
               ) : userGrowth.length > 0 ? (
                 <ResponsiveContainer width="100%" height={300}>
                   <AreaChart data={userGrowth}>
-                    <defs><linearGradient id="userGrowthGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#818CF8" stopOpacity={0.3} /><stop offset="95%" stopColor="#818CF8" stopOpacity={0} /></linearGradient></defs>
+                    <defs><linearGradient id="userGrowthGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#2A4D7E" stopOpacity={0.3} /><stop offset="95%" stopColor="#2A4D7E" stopOpacity={0} /></linearGradient></defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                     <XAxis dataKey="date" tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} />
                     <YAxis tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} axisLine={false} />
                     <Tooltip contentStyle={{ backgroundColor: '#1E293B', border: 'none', borderRadius: 8, color: '#F1F5F9' }} />
-                    <Area type="monotone" dataKey="users" stroke="#818CF8" strokeWidth={2} fill="url(#userGrowthGrad)" />
+                    <Area type="monotone" dataKey="users" stroke="#2A4D7E" strokeWidth={2} fill="url(#userGrowthGrad)" />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : <Typography sx={{ color: '#64748B', textAlign: 'center', py: 8 }}>No data available</Typography>}
@@ -148,7 +148,7 @@ export default function AdminDashboardPage() {
                     <XAxis dataKey="date" tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} />
                     <YAxis tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} axisLine={false} />
                     <Tooltip contentStyle={{ backgroundColor: '#1E293B', border: 'none', borderRadius: 8, color: '#F1F5F9' }} />
-                    <Bar dataKey="jobs" fill="#818CF8" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="jobs" fill="#2A4D7E" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               ) : <Typography sx={{ color: '#64748B', textAlign: 'center', py: 6 }}>No data available</Typography>}
@@ -260,7 +260,7 @@ export default function AdminDashboardPage() {
                   { label: 'Manage Banners', icon: <TrendingUpIcon />, href: '/admin/cms' },
                 ].map((action) => (
                   <Button key={action.label} variant="outlined" startIcon={action.icon} href={action.href}
-                    sx={{ borderColor: 'rgba(255,255,255,0.12)', color: '#94A3B8', '&:hover': { borderColor: '#818CF8', color: '#818CF8', bgcolor: 'rgba(129,140,248,0.08)' } }}>
+                    sx={{ borderColor: 'rgba(255,255,255,0.12)', color: '#94A3B8', '&:hover': { borderColor: '#2A4D7E', color: '#2A4D7E', bgcolor: 'rgba(129,140,248,0.08)' } }}>
                     {action.label}
                   </Button>
                 ))}

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../providers/providers.dart';
 import '../providers/application_provider.dart';
-import '../models/application_model.dart';
 import '../theme/app_colors.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/shimmer_loading.dart';
@@ -116,7 +114,12 @@ class _InterviewScheduleScreenState extends ConsumerState<InterviewScheduleScree
                   children: [
                     const Icon(Icons.access_time_rounded, size: 16, color: AppColors.primary),
                     const SizedBox(width: 8),
-                    Text(Formatters.dateTime(DateTime.parse(interview.scheduledAt!)), style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(
+                      Formatters.dateTime(
+                        DateTime.tryParse(interview.scheduledAt ?? '') ?? DateTime.now(),
+                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),

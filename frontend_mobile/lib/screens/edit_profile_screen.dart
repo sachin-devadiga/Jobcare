@@ -7,7 +7,6 @@ import 'package:image_cropper/image_cropper.dart';
 import '../providers/providers.dart';
 import '../theme/app_colors.dart';
 import '../widgets/loading_overlay.dart';
-import '../core/utils.dart';
 import '../core/localization.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {

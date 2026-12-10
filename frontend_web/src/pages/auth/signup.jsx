@@ -16,6 +16,7 @@ import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { signupSchema } from '@/utils/validators';
 import { useAuth } from '@/hooks/useAuth';
+import Logo from '@/components/common/Logo';
 
 export default function SignupPage() {
   const { register: registerUser, loading } = useAuth();
@@ -42,7 +43,7 @@ export default function SignupPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        background: '#FAFAFC',
         position: 'relative',
         overflow: 'hidden',
         '&::before': {
@@ -51,7 +52,7 @@ export default function SignupPage() {
           width: '600px',
           height: '600px',
           borderRadius: '50%',
-          background: 'rgba(255,255,255,0.05)',
+          background: 'radial-gradient(circle at center, rgba(31,130,104,0.08) 29.6%, rgba(21,193,217,0) 66.76%)',
           top: '-200px',
           left: '-100px',
         },
@@ -61,30 +62,16 @@ export default function SignupPage() {
         <Paper
           sx={{
             p: 4,
-            borderRadius: 4,
-            backdropFilter: 'blur(20px)',
-            background: 'rgba(255,255,255,0.95)',
-            boxShadow: '0 25px 50px rgba(0,0,0,0.15)',
+            borderRadius: 3,
+            background: '#FFFFFF',
+            border: '1px solid #E8E7EA',
+            boxShadow: '0 8px 32px rgba(25,10,40,0.08)',
             position: 'relative',
             zIndex: 1,
           }}
         >
           <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <Box
-              sx={{
-                width: 64,
-                height: 64,
-                borderRadius: 3,
-                background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                mx: 'auto',
-                mb: 2,
-              }}
-            >
-              <Typography sx={{ color: '#fff', fontWeight: 800, fontSize: 28 }}>J</Typography>
-            </Box>
+            <Box component="img" src="/logo-jobcare.jpg" alt="JobCare" sx={{ width: 120, height: 106, objectFit: 'contain', mx: 'auto', mb: 2 }} />
             <Typography variant="h4" sx={{ fontWeight: 700, color: '#1E293B' }}>
               Create Account
             </Typography>
@@ -96,10 +83,10 @@ export default function SignupPage() {
           <Box component="form" onSubmit={handleSubmit(onSubmit)}>
             <TextField
               fullWidth
-              label="Company Name"
-              {...register('companyName')}
-              error={!!errors.companyName}
-              helperText={errors.companyName?.message}
+              label="Full Name"
+              {...register('name')}
+              error={!!errors.name}
+              helperText={errors.name?.message}
               sx={{ mb: 2.5 }}
               InputProps={{
                 startAdornment: <InputAdornment position="start"><BusinessIcon sx={{ color: 'text.secondary', fontSize: 20 }} /></InputAdornment>,
@@ -118,7 +105,7 @@ export default function SignupPage() {
             />
             <TextField
               fullWidth
-              label="Phone (optional)"
+              label="Phone Number"
               {...register('phone')}
               error={!!errors.phone}
               helperText={errors.phone?.message}

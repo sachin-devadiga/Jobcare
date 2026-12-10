@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/voice_session_model.dart';
+import '../models/voice_search_result.dart';
 import '../repositories/voice_repository.dart';
 import '../core/error.dart';
 
@@ -13,6 +14,7 @@ class VoiceState {
   final Failure? failure;
   final String? recordingPath;
   final double audioAmplitude;
+  final VoiceSearchResult? lastSearchResult;
 
   const VoiceState({
     this.isListening = false,
@@ -24,6 +26,7 @@ class VoiceState {
     this.failure,
     this.recordingPath,
     this.audioAmplitude = 0,
+    this.lastSearchResult,
   });
 
   VoiceState copyWith({
@@ -36,6 +39,7 @@ class VoiceState {
     Failure? failure,
     String? recordingPath,
     double? audioAmplitude,
+    VoiceSearchResult? lastSearchResult,
   }) {
     return VoiceState(
       isListening: isListening ?? this.isListening,
@@ -47,6 +51,7 @@ class VoiceState {
       failure: failure,
       recordingPath: recordingPath ?? this.recordingPath,
       audioAmplitude: audioAmplitude ?? this.audioAmplitude,
+      lastSearchResult: lastSearchResult ?? this.lastSearchResult,
     );
   }
 }
@@ -174,15 +179,28 @@ class VoiceNotifier extends StateNotifier<VoiceState> {
     }
   }
 
-  Future<String?> voiceSearch(String query, {String language = 'hi'}) async {
+  /// Full voice job search: stores the parsed filters + matched jobs in
+  /// state so the assistant screen can show chips and result cards.
+  Future<VoiceSearchResult?> searchJobsByVoice(
+    String query, {
+    String language = 'hi',
+  }) async {
+    state = state.copyWith(isProcessing: true, transcript: query);
     try {
-      final processed = await _voiceRepository.voiceSearch(
+      final result = await _voiceRepository.voiceSearch(
         query: query,
         language: language,
       );
-      return processed;
+      state = state.copyWith(
+        isProcessing: false,
+        lastSearchResult: result,
+        responseText: result.jobs.isNotEmpty
+            ? '${result.resultsCount} jobs found'
+            : 'No jobs found',
+      );
+      return result;
     } on Failure catch (e) {
-      state = state.copyWith(failure: e);
+      state = state.copyWith(isProcessing: false, failure: e);
       return null;
     }
   }

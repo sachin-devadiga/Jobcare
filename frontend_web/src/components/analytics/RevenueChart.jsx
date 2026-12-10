@@ -47,8 +47,8 @@ export default function RevenueChart({ data, title = 'Revenue Overview', height 
             <AreaChart data={data} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
               <defs>
                 <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#6366F1" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#13294B" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#13294B" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="subsGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#22C55E" stopOpacity={0.3} />
@@ -60,7 +60,7 @@ export default function RevenueChart({ data, title = 'Revenue Overview', height 
               <YAxis tick={{ fontSize: 12, fill: theme.palette.text.secondary }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}`} />
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#6366F1" strokeWidth={2} fill="url(#revenueGradient)" />
+              <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#13294B" strokeWidth={2} fill="url(#revenueGradient)" />
               <Area type="monotone" dataKey="subscriptions" name="Subscriptions" stroke="#22C55E" strokeWidth={2} fill="url(#subsGradient)" />
             </AreaChart>
           </ResponsiveContainer>

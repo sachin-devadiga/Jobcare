@@ -1,13 +1,60 @@
 import 'package:dio/dio.dart';
-import '../core/error.dart';
-import 'api_service.dart';
-import '../models/job_model.dart';
-import '../models/category_model.dart';
 
+import 'api_service.dart';
+import '../core/error.dart';
+import '../models/category_model.dart';
+import '../models/job_model.dart';
+import '../models/job_search_filters.dart';
+
+/// Job API service.
+///
+/// Response contract (Django backend):
+/// `{"success": bool, "data": <payload>}` — list endpoints return
+/// `data.results` (paginated), single objects return the object itself
+/// under `data`.
 class JobService {
   final ApiService _apiService;
 
   JobService(this._apiService);
+
+  /// Extracts the `data` payload from the standard `{success, data}` envelope.
+  Map<String, dynamic> _payload(Response response) {
+    final body = response.data;
+    if (body is Map<String, dynamic>) {
+      final payload = body['data'];
+      if (payload is Map<String, dynamic>) return payload;
+    }
+    return <String, dynamic>{};
+  }
+
+  /// Extracts the job list from a paginated payload (`results` key).
+  List<dynamic> _results(Map<String, dynamic> payload) {
+    final list = payload['results'] ?? payload['jobs'] ?? const [];
+    return list is List ? list : const [];
+  }
+
+  List<JobModel> _toJobs(List<dynamic> list) =>
+      list.whereType<Map<String, dynamic>>().map(JobModel.fromJson).toList();
+
+  /// Maps client-friendly sort keys to backend `ordering` field names.
+  String? _mapSortBy(String? sortBy) {
+    switch (sortBy) {
+      case 'latest':
+      case 'newest':
+        return '-created_at';
+      case 'salary_high':
+      case 'salary_desc':
+        return '-salary_min';
+      case 'salary_low':
+      case 'salary_asc':
+        return 'salary_min';
+      case 'relevant':
+      case 'relevance':
+        return '-is_featured';
+      default:
+        return null;
+    }
+  }
 
   Future<List<JobModel>> getJobs({
     int page = 1,
@@ -30,28 +77,19 @@ class JobService {
         'limit': limit,
       };
       if (category != null) queryParams['category'] = category;
-      if (search != null) queryParams['search'] = search;
-      if (location != null) queryParams['location'] = location;
+      if (search != null && search.isNotEmpty) queryParams['search'] = search;
+      if (location != null && location.isNotEmpty) queryParams['city'] = location;
       if (jobType != null) queryParams['job_type'] = jobType;
-      if (experienceLevel != null) {
-        queryParams['experience_level'] = experienceLevel;
-      }
       if (salaryMin != null) queryParams['salary_min'] = salaryMin;
       if (salaryMax != null) queryParams['salary_max'] = salaryMax;
-      if (sortBy != null) queryParams['sort_by'] = sortBy;
-      if (latitude != null) queryParams['latitude'] = latitude;
-      if (longitude != null) queryParams['longitude'] = longitude;
-      if (radiusKm != null) queryParams['radius_km'] = radiusKm;
+      final ordering = _mapSortBy(sortBy);
+      if (ordering != null) queryParams['ordering'] = ordering;
 
       final response = await _apiService.get(
-        '/jobs',
+        '/jobs/',
         queryParameters: queryParams,
       );
-      final data = response.data as Map<String, dynamic>;
-      final jobsList = (data['jobs'] ?? []) as List<dynamic>;
-      return jobsList
-          .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return _toJobs(_results(_payload(response)));
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -59,9 +97,12 @@ class JobService {
 
   Future<JobModel> getJobById(String id) async {
     try {
-      final response = await _apiService.get('/jobs/$id');
-      final data = response.data as Map<String, dynamic>;
-      return JobModel.fromJson(data['job'] as Map<String, dynamic>);
+      final response = await _apiService.get('jobs/$id/');
+      final payload = _payload(response);
+      final jobJson = (payload['job'] is Map<String, dynamic>)
+          ? payload['job'] as Map<String, dynamic>
+          : payload;
+      return JobModel.fromJson(jobJson);
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -70,14 +111,10 @@ class JobService {
   Future<List<JobModel>> getRecommendedJobs({int limit = 10}) async {
     try {
       final response = await _apiService.get(
-        '/jobs/recommended',
+        '/jobs/recommended/',
         queryParameters: {'limit': limit},
       );
-      final data = response.data as Map<String, dynamic>;
-      final jobsList = (data['jobs'] ?? []) as List<dynamic>;
-      return jobsList
-          .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return _toJobs(_results(_payload(response)));
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -91,19 +128,15 @@ class JobService {
   }) async {
     try {
       final response = await _apiService.get(
-        '/jobs/nearby',
+        '/jobs/nearby/',
         queryParameters: {
           'latitude': latitude,
           'longitude': longitude,
-          'radius_km': radiusKm,
+          'radius': radiusKm,
           'limit': limit,
         },
       );
-      final data = response.data as Map<String, dynamic>;
-      final jobsList = (data['jobs'] ?? []) as List<dynamic>;
-      return jobsList
-          .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return _toJobs(_results(_payload(response)));
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -112,14 +145,10 @@ class JobService {
   Future<List<JobModel>> getSavedJobs({int page = 1, int limit = 20}) async {
     try {
       final response = await _apiService.get(
-        '/jobs/saved',
+        '/jobs/saved/',
         queryParameters: {'page': page, 'limit': limit},
       );
-      final data = response.data as Map<String, dynamic>;
-      final jobsList = (data['jobs'] ?? []) as List<dynamic>;
-      return jobsList
-          .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return _toJobs(_results(_payload(response)));
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -127,7 +156,7 @@ class JobService {
 
   Future<void> saveJob(String jobId) async {
     try {
-      await _apiService.post('/jobs/$jobId/save');
+      await _apiService.post('jobs/$jobId/save/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -135,7 +164,7 @@ class JobService {
 
   Future<void> unsaveJob(String jobId) async {
     try {
-      await _apiService.delete('/jobs/$jobId/save');
+      await _apiService.delete('jobs/$jobId/save/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -155,19 +184,61 @@ class JobService {
         'page': page,
         'limit': limit,
       };
-      if (category != null) queryParams['category'] = category;
-      if (location != null) queryParams['location'] = location;
-      if (jobType != null) queryParams['job_type'] = jobType;
+      if (category != null && category.isNotEmpty) queryParams['category'] = category;
+      if (location != null && location.isNotEmpty) queryParams['location'] = location;
+      if (jobType != null && jobType.isNotEmpty) queryParams['job_type'] = jobType;
 
       final response = await _apiService.get(
-        '/jobs/search',
+        '/jobs/search/',
         queryParameters: queryParams,
       );
-      final data = response.data as Map<String, dynamic>;
-      final jobsList = (data['jobs'] ?? []) as List<dynamic>;
-      return jobsList
-          .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return _toJobs(_results(_payload(response)));
+    } on DioException catch (e) {
+      throw handleException(e.error);
+    }
+  }
+
+  /// Structured search against `/jobs/search/` using the full filter set
+  /// (salary range, experience, education, fresher/remote/urgent flags,
+  /// distance sort) — one-to-one with the backend query parameters.
+  Future<List<JobModel>> searchWithFilters(
+    JobSearchFilters filters, {
+    int page = 1,
+    int limit = 20,
+  }) async {
+    try {
+      final response = await _apiService.get(
+        '/jobs/search/',
+        queryParameters: filters.toQueryParams(page: page, limit: limit),
+      );
+      return _toJobs(_results(_payload(response)));
+    } on DioException catch (e) {
+      throw handleException(e.error);
+    }
+  }
+
+  /// Urgent hiring jobs — `/jobs/?status=active` filtered by the urgent
+  /// flag on the backend urgent filter endpoint.
+  Future<List<JobModel>> getUrgentJobs({int limit = 10}) async {
+    try {
+      final response = await _apiService.get(
+        '/jobs/search/',
+        queryParameters: {'urgent': 'true', 'sort_by': 'latest', 'limit': limit},
+      );
+      return _toJobs(_results(_payload(response)));
+    } on DioException catch (e) {
+      throw handleException(e.error);
+    }
+  }
+
+  /// Latest jobs (used by the home screen's "new near you" rail).
+  Future<List<JobModel>> getLatestJobs({int limit = 10}) async {
+    try {
+      final response = await _apiService.get(
+        '/jobs/search/',
+        queryParameters: {'sort_by': 'latest', 'limit': limit},
+      );
+      return _toJobs(_results(_payload(response)));
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -175,11 +246,17 @@ class JobService {
 
   Future<List<CategoryModel>> getCategories() async {
     try {
-      final response = await _apiService.get('/categories');
-      final data = response.data as Map<String, dynamic>;
-      final categories = data['categories'] as List<dynamic>;
+      final response = await _apiService.get('jobs/categories/');
+      final body = response.data;
+      // CategoryListView returns the list directly inside `data`.
+      final List<dynamic> categories = (body is Map<String, dynamic>)
+          ? ((body['data'] is List)
+              ? body['data'] as List<dynamic>
+              : (((body['data'] as Map<String, dynamic>?)?['results']) ?? const []))
+          : const [];
       return categories
-          .map((e) => CategoryModel.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map(CategoryModel.fromJson)
           .toList();
     } on DioException catch (e) {
       throw handleException(e.error);
@@ -193,14 +270,10 @@ class JobService {
   }) async {
     try {
       final response = await _apiService.get(
-        '/categories/$categoryId/jobs',
+        'jobs/categories/$categoryId/jobs/',
         queryParameters: {'page': page, 'limit': limit},
       );
-      final data = response.data as Map<String, dynamic>;
-      final jobsList = (data['jobs'] ?? []) as List<dynamic>;
-      return jobsList
-          .map((e) => JobModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return _toJobs(_results(_payload(response)));
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -208,10 +281,10 @@ class JobService {
 
   Future<List<String>> getTrendingSkills() async {
     try {
-      final response = await _apiService.get('/jobs/trending-skills');
-      final data = response.data as Map<String, dynamic>;
-      final skills = data['skills'] as List<dynamic>;
-      return skills.map((e) => e as String).toList();
+      final response = await _apiService.get('jobs/trending-skills/');
+      final payload = _payload(response);
+      final skills = payload['skills'] ?? const [];
+      return skills is List ? skills.whereType<String>().toList() : <String>[];
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -220,8 +293,8 @@ class JobService {
   Future<void> reportJob(String jobId, {String? reason}) async {
     try {
       await _apiService.post(
-        '/jobs/$jobId/report',
-        data: {'reason': reason ?? 'inappropriate'},
+        '/jobs/$jobId/report/',
+        data: {'reason': reason ?? 'other'},
       );
     } on DioException catch (e) {
       throw handleException(e.error);
@@ -230,9 +303,9 @@ class JobService {
 
   Future<int> getJobApplicantsCount(String jobId) async {
     try {
-      final response = await _apiService.get('/jobs/$jobId/applicants/count');
-      final data = response.data as Map<String, dynamic>;
-      return data['count'] as int;
+      final response = await _apiService.get('jobs/$jobId/applicants-count/');
+      final payload = _payload(response);
+      return (payload['count'] as num?)?.toInt() ?? 0;
     } on DioException catch (e) {
       throw handleException(e.error);
     }

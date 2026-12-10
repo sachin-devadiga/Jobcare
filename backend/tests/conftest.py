@@ -102,6 +102,15 @@ def company(employer_user):
         contact_phone='+919876543215',
         verification_status='verified',
     )
+    # Link the employer profile to the company so employer-facing
+    # endpoints (e.g. Stage 04 /companies/mine/) work out of the box.
+    profile = getattr(employer_user, 'employer_profile', None)
+    if profile is None:
+        from employers.models import EmployerProfile
+        profile = EmployerProfile.objects.create(user=employer_user, company=company)
+    else:
+        profile.company = company
+        profile.save()
     return company
 
 
@@ -193,6 +202,45 @@ def employer_auth_client(api_client, employer_user):
     refresh = RefreshToken.for_user(employer_user)
     api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {refresh.access_token}')
     return api_client
+
+
+@pytest.fixture
+def auth_client_employer(api_client, employer_user):
+    """Alias of employer_auth_client (used by integration-repair tests)."""
+    refresh = RefreshToken.for_user(employer_user)
+    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {refresh.access_token}')
+    return api_client
+
+
+@pytest.fixture
+def other_employer_job(employer_user, company, category):
+    """A job owned by a different employer (for ownership/isolation checks)."""
+    other = User.objects.create_user(
+        email='employer2@example.com',
+        password='Test@123456',
+        name='Other Employer',
+        phone='+919876543299',
+        role='employer',
+        is_verified=True,
+        is_active=True,
+    )
+    return Job.objects.create(
+        company=company,
+        employer=other,
+        title='Other Employer Job',
+        description='Belongs to another employer',
+        category=category,
+        skills_required=['Go'],
+        salary_min=40000,
+        salary_max=90000,
+        salary_type='yearly',
+        location='Pune',
+        city='Pune',
+        state='Maharashtra',
+        job_type='full_time',
+        status='active',
+        openings=1,
+    )
 
 
 @pytest.fixture

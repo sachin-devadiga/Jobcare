@@ -35,7 +35,7 @@ class ProfileService {
 
   Future<EmployerProfileModel> getEmployerProfile() async {
     try {
-      final response = await _apiService.get('/profile/employer');
+      final response = await _apiService.get('profile/employer');
       final data = response.data as Map<String, dynamic>;
       return EmployerProfileModel.fromJson(
           data['profile'] as Map<String, dynamic>);
@@ -129,6 +129,19 @@ class ProfileService {
     }
   }
 
+  /// Generates the branded PDF resume from the profile on the backend and
+  /// attaches it to the profile. Returns the download URL.
+  Future<String> generateResumePdf() async {
+    try {
+      final response = await _apiService.post('profile/resume-pdf/');
+      final data = response.data as Map<String, dynamic>;
+      final payload = data['data'] as Map<String, dynamic>?;
+      return payload?['resume_url'] as String? ?? '';
+    } on DioException catch (e) {
+      throw handleException(e.error);
+    }
+  }
+
   Future<String> uploadProfileImage(String filePath) async {
     try {
       final formData = FormData.fromMap({
@@ -183,7 +196,7 @@ class ProfileService {
 
   Future<void> deleteResume() async {
     try {
-      await _apiService.delete('/users/profile/resume/');
+      await _apiService.delete('users/profile/resume/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -191,7 +204,7 @@ class ProfileService {
 
   Future<void> deleteVoiceResume() async {
     try {
-      await _apiService.delete('/users/profile/voice-resume/');
+      await _apiService.delete('users/profile/voice-resume/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -221,7 +234,7 @@ class ProfileService {
 
   Future<void> deleteExperience(String id) async {
     try {
-      await _apiService.delete('/profile/experience/$id');
+      await _apiService.delete('profile/experience/$id');
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -251,7 +264,7 @@ class ProfileService {
 
   Future<void> deleteEducation(String id) async {
     try {
-      await _apiService.delete('/profile/education/$id');
+      await _apiService.delete('profile/education/$id');
     } on DioException catch (e) {
       throw handleException(e.error);
     }

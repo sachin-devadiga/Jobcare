@@ -105,7 +105,7 @@ export default function AdminCategoriesPage() {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h5" sx={{ fontWeight: 700, color: '#F1F5F9' }}>Category Management</Typography>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => openEdit(null)}
-          sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Add Category</Button>
+          sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Add Category</Button>
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2, bgcolor: 'rgba(248,113,113,0.15)', color: '#F87171' }}>{error}</Alert>}
@@ -123,7 +123,7 @@ export default function AdminCategoriesPage() {
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <DragIndicatorIcon sx={{ color: '#64748B', cursor: 'grab' }} />
-                      <Avatar src={cat.icon} sx={{ width: 48, height: 48, bgcolor: 'rgba(129,140,248,0.15)', color: '#818CF8' }}>
+                      <Avatar src={cat.icon} sx={{ width: 48, height: 48, bgcolor: 'rgba(129,140,248,0.15)', color: '#2A4D7E' }}>
                         {cat.name?.[0]?.toUpperCase()}
                       </Avatar>
                     </Box>
@@ -159,7 +159,7 @@ export default function AdminCategoriesPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialogOpen(false)} sx={{ color: '#94A3B8' }}>Cancel</Button>
-          <Button onClick={handleSave} disabled={!formData.name} variant="contained" sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Save</Button>
+          <Button onClick={handleSave} disabled={!formData.name} variant="contained" sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Save</Button>
         </DialogActions>
       </Dialog>
 
@@ -172,7 +172,7 @@ export default function AdminCategoriesPage() {
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } }}
               sx={{ '& .MuiOutlinedInput-root': { color: '#F1F5F9', '& fieldset': { borderColor: 'rgba(255,255,255,0.12)' } } }} />
             <Button variant="contained" onClick={addSkill} disabled={!newSkill.trim()}
-              sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' }, flexShrink: 0 }}>Add</Button>
+              sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' }, flexShrink: 0 }}>Add</Button>
           </Box>
           {skills.length > 0 ? (
             <List>

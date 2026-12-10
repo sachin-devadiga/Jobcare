@@ -241,7 +241,18 @@ class VoiceSearchView(APIView):
         )
 
         try:
-            result = sarvam_ai_service.voice_search(query, language)
+            from voice_ai.llm_service import JobQueryFilterExtractor
+
+            # Parse the spoken requirement into real search filters so that
+            # "driver job in Bangalore above 20000" actually filters on city
+            # and salary instead of free-text matching only.
+            parsed = JobQueryFilterExtractor().extract(query, language)
+        except Exception as e:
+            logger.error(f'Voice filter extraction error: {str(e)}', exc_info=True)
+            parsed = None
+
+        try:
+            result = sarvam_ai_service.voice_search(query, language, filters=parsed)
             session.status = 'completed'
             session.output_text = f'Found {result["results_count"]} jobs'
             session.save()

@@ -22,7 +22,7 @@ export function useAnalytics() {
 
   const fetchJobAnalytics = useCallback(async (params = {}) => {
     try {
-      const response = await analyticsService.getJobAnalytics(params);
+      const response = await analyticsService.getJobAnalytics(null, params);
       setJobAnalytics(response.data || response);
     } catch (err) {
       setError(err.message || 'Failed to fetch job analytics');
@@ -41,7 +41,7 @@ export function useAnalytics() {
   const fetchRevenueAnalytics = useCallback(async (params = {}) => {
     try {
       const response = await analyticsService.getRevenueAnalytics(params);
-      setRevenueAnalytics(response.data || response);
+      setRevenueAnalytics(response ? (response.data || response) : null);
     } catch (err) {
       setError(err.message || 'Failed to fetch revenue analytics');
     }

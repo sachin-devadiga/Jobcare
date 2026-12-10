@@ -70,9 +70,9 @@ class CompanyModel {
       galleryImages: (json['gallery_images'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList(),
-      socialLinks: json['social_links'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      socialLinks: json['social_links'] is Map ? json['social_links'].toString() : json['social_links'] as String?,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 

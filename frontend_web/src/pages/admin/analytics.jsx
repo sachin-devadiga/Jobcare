@@ -7,7 +7,7 @@ import adminService from '@/services/adminService';
 import { toast } from 'react-toastify';
 import fileSaver from 'file-saver';
 
-const CHART_COLORS = ['#818CF8', '#A78BFA', '#F472B6', '#FB923C', '#FBBF24', '#4ADE80', '#2DD4BF', '#38BDF8', '#6366F1', '#EC4899'];
+const CHART_COLORS = ['#2A4D7E', '#D4A944', '#D4A944', '#FB923C', '#FBBF24', '#4ADE80', '#2DD4BF', '#38BDF8', '#13294B', '#C2932F'];
 
 export default function AdminAnalyticsPage() {
   const [dateRange, setDateRange] = useState('30d');
@@ -99,9 +99,9 @@ export default function AdminAnalyticsPage() {
                 sx={{ '& .MuiOutlinedInput-root': { color: '#F1F5F9', '& fieldset': { borderColor: 'rgba(255,255,255,0.12)' } } }} />
             </>
           )}
-          <Button variant="contained" size="small" onClick={fetchAnalytics} sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Apply</Button>
+          <Button variant="contained" size="small" onClick={fetchAnalytics} sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Apply</Button>
           <Button startIcon={<FileDownloadIcon />} size="small" onClick={() => handleExport('csv')}
-            sx={{ color: '#94A3B8', '&:hover': { color: '#818CF8' } }}>Export CSV</Button>
+            sx={{ color: '#94A3B8', '&:hover': { color: '#2A4D7E' } }}>Export CSV</Button>
         </Box>
       </Box>
 
@@ -111,12 +111,12 @@ export default function AdminAnalyticsPage() {
             {userAcquisition.length > 0 ? (
               <ResponsiveContainer width="100%" height={240}>
                 <AreaChart data={userAcquisition}>
-                  <defs><linearGradient id="uaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#818CF8" stopOpacity={0.3} /><stop offset="95%" stopColor="#818CF8" stopOpacity={0} /></linearGradient></defs>
+                  <defs><linearGradient id="uaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#2A4D7E" stopOpacity={0.3} /><stop offset="95%" stopColor="#2A4D7E" stopOpacity={0} /></linearGradient></defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                   <XAxis dataKey="date" tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} />
                   <YAxis tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={{ backgroundColor: '#1E293B', border: 'none', borderRadius: 8, color: '#F1F5F9' }} />
-                  <Area type="monotone" dataKey="users" stroke="#818CF8" strokeWidth={2} fill="url(#uaGrad)" />
+                  <Area type="monotone" dataKey="users" stroke="#2A4D7E" strokeWidth={2} fill="url(#uaGrad)" />
                 </AreaChart>
               </ResponsiveContainer>
             ) : <Typography sx={{ color: '#64748B', textAlign: 'center', py: 6 }}>No data</Typography>}
@@ -132,7 +132,7 @@ export default function AdminAnalyticsPage() {
                   <XAxis dataKey="date" tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} />
                   <YAxis tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={{ backgroundColor: '#1E293B', border: 'none', borderRadius: 8, color: '#F1F5F9' }} />
-                  <Bar dataKey="jobs" fill="#818CF8" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="jobs" fill="#2A4D7E" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <Typography sx={{ color: '#64748B', textAlign: 'center', py: 6 }}>No data</Typography>}
@@ -148,7 +148,7 @@ export default function AdminAnalyticsPage() {
                   <XAxis type="number" tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} />
                   <YAxis dataKey="name" type="category" tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} width={120} />
                   <Tooltip contentStyle={{ backgroundColor: '#1E293B', border: 'none', borderRadius: 8, color: '#F1F5F9' }} />
-                  <Bar dataKey="value" fill="#818CF8" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="value" fill="#2A4D7E" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <Typography sx={{ color: '#64748B', textAlign: 'center', py: 6 }}>No data</Typography>}
@@ -209,12 +209,12 @@ export default function AdminAnalyticsPage() {
             {employerActivity.length > 0 ? (
               <ResponsiveContainer width="100%" height={190}>
                 <AreaChart data={employerActivity}>
-                  <defs><linearGradient id="empActGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#A78BFA" stopOpacity={0.3} /><stop offset="95%" stopColor="#A78BFA" stopOpacity={0} /></linearGradient></defs>
+                  <defs><linearGradient id="empActGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#D4A944" stopOpacity={0.3} /><stop offset="95%" stopColor="#D4A944" stopOpacity={0} /></linearGradient></defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                   <XAxis dataKey="date" tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} />
                   <YAxis tick={{ fill: '#64748B', fontSize: 12 }} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={{ backgroundColor: '#1E293B', border: 'none', borderRadius: 8, color: '#F1F5F9' }} />
-                  <Area type="monotone" dataKey="activeEmployers" stroke="#A78BFA" strokeWidth={2} fill="url(#empActGrad)" />
+                  <Area type="monotone" dataKey="activeEmployers" stroke="#D4A944" strokeWidth={2} fill="url(#empActGrad)" />
                 </AreaChart>
               </ResponsiveContainer>
             ) : <Typography sx={{ color: '#64748B', textAlign: 'center', py: 4 }}>No data</Typography>}

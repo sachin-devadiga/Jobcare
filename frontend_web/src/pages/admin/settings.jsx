@@ -130,7 +130,7 @@ export default function AdminSettingsPage() {
       <Typography variant="h5" sx={{ fontWeight: 700, color: '#F1F5F9', mb: 3 }}>System Settings</Typography>
 
       <Tabs value={tab} onChange={(_, v) => setTab(v)}
-        sx={{ mb: 3, '& .MuiTab-root': { color: '#64748B', textTransform: 'none' }, '& .Mui-selected': { color: '#818CF8' } }}>
+        sx={{ mb: 3, '& .MuiTab-root': { color: '#64748B', textTransform: 'none' }, '& .Mui-selected': { color: '#2A4D7E' } }}>
         <Tab label="General" />
         <Tab label="Features" />
         <Tab label="Email Templates" />
@@ -167,7 +167,7 @@ export default function AdminSettingsPage() {
                 label={<Typography variant="body2" sx={{ color: maintenanceMode ? '#F87171' : '#F1F5F9', fontWeight: 500 }}>Maintenance Mode</Typography>} />
               {maintenanceMode && <Alert severity="warning" sx={{ mt: 2, borderRadius: 2, bgcolor: 'rgba(251,191,36,0.1)', color: '#FBBF24' }}>Maintenance mode is enabled. Users cannot access the platform.</Alert>}
             </Box>
-            <Button variant="contained" onClick={handleSaveSettings} sx={{ mt: 3, bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Save Settings</Button>
+            <Button variant="contained" onClick={handleSaveSettings} sx={{ mt: 3, bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Save Settings</Button>
           </CardContent>
         </Card>
       )}
@@ -214,7 +214,7 @@ export default function AdminSettingsPage() {
       {tab === 3 && (
         <Box>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => setApiKeyDialogOpen(true)}
-            sx={{ mb: 2, bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Create API Key</Button>
+            sx={{ mb: 2, bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Create API Key</Button>
           {apiKeys.length === 0 ? (
             <Typography sx={{ color: '#64748B', py: 4, textAlign: 'center' }}>No API keys created</Typography>
           ) : (
@@ -277,7 +277,7 @@ export default function AdminSettingsPage() {
                   label={<Typography variant="body2" sx={{ color: '#F1F5F9' }}>Require OTP for Admin Login</Typography>} />
               </Grid>
             </Grid>
-            <Button variant="contained" onClick={handleSaveSecurity} sx={{ mt: 3, bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Save Security Settings</Button>
+            <Button variant="contained" onClick={handleSaveSecurity} sx={{ mt: 3, bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Save Security Settings</Button>
           </CardContent>
         </Card>
       )}
@@ -322,7 +322,7 @@ export default function AdminSettingsPage() {
       {tab === 6 && (
         <Box>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdminDialogOpen(true)}
-            sx={{ mb: 2, bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Add Admin</Button>
+            sx={{ mb: 2, bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Add Admin</Button>
           {admins.length === 0 ? (
             <Typography sx={{ color: '#64748B', py: 4, textAlign: 'center' }}>No admin accounts found</Typography>
           ) : admins.map((admin, i) => (
@@ -347,7 +347,7 @@ export default function AdminSettingsPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setApiKeyDialogOpen(false)} sx={{ color: '#94A3B8' }}>Cancel</Button>
-          <Button onClick={handleCreateApiKey} disabled={!newApiKeyName} variant="contained" sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Create</Button>
+          <Button onClick={handleCreateApiKey} disabled={!newApiKeyName} variant="contained" sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Create</Button>
         </DialogActions>
       </Dialog>
 
@@ -360,7 +360,7 @@ export default function AdminSettingsPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAdminDialogOpen(false)} sx={{ color: '#94A3B8' }}>Cancel</Button>
-          <Button onClick={handleCreateAdmin} disabled={!newAdmin.name || !newAdmin.email || !newAdmin.password} variant="contained" sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Add Admin</Button>
+          <Button onClick={handleCreateAdmin} disabled={!newAdmin.name || !newAdmin.email || !newAdmin.password} variant="contained" sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Add Admin</Button>
         </DialogActions>
       </Dialog>
 
@@ -375,7 +375,7 @@ export default function AdminSettingsPage() {
         <DialogActions>
           <Button onClick={() => setEmailEditOpen(false)} sx={{ color: '#94A3B8' }}>Cancel</Button>
           <Button onClick={async () => { try { await adminService.updateEmailTemplate(editingEmail.key || editingEmail._id, emailForm); toast.success('Template updated'); setEmailEditOpen(false); fetchData(); } catch {} }}
-            variant="contained" sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Save Template</Button>
+            variant="contained" sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Save Template</Button>
         </DialogActions>
       </Dialog>
     </Box>

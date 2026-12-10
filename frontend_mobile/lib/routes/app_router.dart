@@ -16,7 +16,6 @@ import '../screens/job_detail_screen.dart';
 import '../screens/search_results_screen.dart';
 import '../screens/applications_screen.dart';
 import '../screens/chat_list_screen.dart';
-import '../screens/chat_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/edit_profile_screen.dart';
 import '../screens/settings_screen.dart';

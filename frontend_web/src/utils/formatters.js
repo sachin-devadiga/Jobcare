@@ -1,20 +1,21 @@
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 
-export const formatCurrency = (amount, currency = 'USD') => {
-  if (amount == null) return 'Not specified';
-  return new Intl.NumberFormat('en-US', {
+export const formatCurrency = (amount, currency = 'INR') => {
+  if (amount == null || amount === '') return 'Not specified';
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(Number(amount));
 };
 
-export const formatSalaryRange = (min, max, currency = 'USD') => {
+export const formatSalaryRange = (min, max, currency = 'INR', salaryType = 'monthly') => {
   if (!min && !max) return 'Not specified';
-  if (min && !max) return `${formatCurrency(min, currency)}+`;
-  if (!min && max) return `Up to ${formatCurrency(max, currency)}`;
-  return `${formatCurrency(min, currency)} - ${formatCurrency(max, currency)}`;
+  const suffix = { monthly: '/mo', yearly: '/yr', hourly: '/hr' }[salaryType] || '';
+  if (min && !max) return `${formatCurrency(min, currency)}+${suffix}`;
+  if (!min && max) return `Up to ${formatCurrency(max, currency)}${suffix}`;
+  return `${formatCurrency(min, currency)} - ${formatCurrency(max, currency)}${suffix}`;
 };
 
 export const formatDate = (date, fmt = 'MMM dd, yyyy') => {
@@ -62,11 +63,13 @@ export const formatJobType = (type) => {
     part_time: 'Part Time',
     contract: 'Contract',
     internship: 'Internship',
-    freelance: 'Freelance',
-    remote: 'Remote',
-    hybrid: 'Hybrid',
-    on_site: 'On Site',
+    remote: 'Remote / WFH',
   };
+  return map[type] || type;
+};
+
+export const formatSalaryType = (type) => {
+  const map = { monthly: 'per month', yearly: 'per year', hourly: 'per hour' };
   return map[type] || type;
 };
 

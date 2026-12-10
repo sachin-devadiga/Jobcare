@@ -218,6 +218,29 @@ class JobModel {
   final String? pincode;
   final int openPositions;
   final int applicantsCount;
+  final int viewsCount;
+  final double? distanceKm;
+
+  /// Education requirements as a list. The backend `education_required` is a
+  /// JSON list; tolerate strings and lists in either shape.
+  List<String> get educationRequiredList {
+    final value = educationRequired;
+    if (value == null || value.isEmpty) return const [];
+    if (value.startsWith('[')) {
+      try {
+        final decoded = json.decode(value);
+        if (decoded is List) return decoded.whereType<String>().toList();
+      } catch (_) {}
+      // Fallback: strip brackets/quotes of a python-ish list rendering
+      return value
+          .replaceAll(RegExp(r'[\[\]"]'), '')
+          .split(',')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+    }
+    return value.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+  }
   final String? categoryId;
   final String? categoryName;
   final List<String>? benefits;
@@ -264,6 +287,8 @@ class JobModel {
     this.pincode,
     this.openPositions = 1,
     this.applicantsCount = 0,
+    this.viewsCount = 0,
+    this.distanceKm,
     this.categoryId,
     this.categoryName,
     this.benefits,
@@ -280,65 +305,84 @@ class JobModel {
   });
 
   factory JobModel.fromJson(Map<String, dynamic> json) {
+    // The backend list serializer exposes company/category as UUIDs plus
+    // *_name fields, while the detail serializer nests full objects.
+    // Tolerate both shapes and treat missing values safely.
+    String? asString(dynamic v) => v?.toString();
+    // The API serialises DecimalField values as strings. Accept both numeric
+    // and string forms so a list never fails to parse on a salary field.
+    double? asDouble(dynamic v) {
+      if (v == null) return null;
+      if (v is num) return v.toDouble();
+      return double.tryParse(v.toString());
+    }
+    int? asInt(dynamic v) {
+      if (v == null) return null;
+      if (v is num) return v.toInt();
+      final text = v.toString();
+      return int.tryParse(text) ?? double.tryParse(text)?.toInt();
+    }
+    List<String>? asStringList(dynamic v) {
+      if (v is List) return v.whereType<String>().toList();
+      if (v is String && v.isNotEmpty) {
+        return v.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+      }
+      return null;
+    }
+
+    final companyJson = json['company_details'] ?? json['company'];
+    final categoryDetails = json['category_details'];
+
     return JobModel(
-      id: json['id'] as String,
-      employerId: json['employer_id'] as String,
-      companyId: json['company_id'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String?,
-      responsibilities: (json['responsibilities'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList(),
-      requirements: (json['requirements'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList(),
-      preferredQualifications: (json['preferred_qualifications'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList(),
-      jobType: JobType.fromString(json['job_type'] as String? ?? 'full_time'),
-      shiftType: ShiftType.fromString(json['shift_type'] as String? ?? 'day'),
-      salaryType: SalaryType.fromString(json['salary_type'] as String? ?? 'fixed'),
-      salaryMin: (json['salary_min'] as num?)?.toDouble(),
-      salaryMax: (json['salary_max'] as num?)?.toDouble(),
-      salaryCurrency: json['salary_currency'] as String?,
-      salaryPeriod: json['salary_period'] as String?,
-      urgency: JobUrgency.fromString(json['urgency'] as String? ?? 'normal'),
-      status: JobStatus.fromString(json['status'] as String? ?? 'active'),
-      experienceLevel: json['experience_level'] as String?,
-      experienceMin: json['experience_min'] as int?,
-      experienceMax: json['experience_max'] as int?,
-      educationRequired: json['education_required'] as String?,
-      requiredSkills: (json['required_skills'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList(),
-      preferredSkills: (json['preferred_skills'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList(),
-      location: json['location'] as String?,
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
-      city: json['city'] as String?,
-      state: json['state'] as String?,
-      pincode: json['pincode'] as String?,
-      openPositions: json['open_positions'] as int? ?? 1,
-      applicantsCount: json['applicants_count'] as int? ?? 0,
-      categoryId: json['category_id'] as String?,
-      categoryName: json['category_name'] as String?,
-      benefits: (json['benefits'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList(),
-      applicationDeadline: json['application_deadline'] as String?,
-      interviewProcess: json['interview_process'] as String?,
+      id: json['id'].toString(),
+      employerId: asString(json['employer_id'] ?? json['employer']) ?? '',
+      companyId: asString(json['company_id'] ?? json['company']) ?? '',
+      title: json['title']?.toString() ?? '',
+      description: json['description']?.toString(),
+      responsibilities: asStringList(json['responsibilities']),
+      requirements: asStringList(json['requirements']),
+      preferredQualifications: asStringList(json['preferred_qualifications']),
+      jobType: JobType.fromString(json['job_type']?.toString() ?? 'full_time'),
+      shiftType: ShiftType.fromString(json['shift_type']?.toString() ?? json['shift_timing']?.toString() ?? 'day'),
+      salaryType: SalaryType.fromString(json['salary_type']?.toString() ?? 'fixed'),
+      salaryMin: asDouble(json['salary_min']),
+      salaryMax: asDouble(json['salary_max']),
+      salaryCurrency: json['salary_currency']?.toString(),
+      salaryPeriod: json['salary_period']?.toString(),
+      urgency: JobUrgency.fromString(json['urgency']?.toString() ?? 'normal'),
+      status: JobStatus.fromString(json['status']?.toString() ?? 'active'),
+      experienceLevel: json['experience_level']?.toString(),
+      experienceMin: asInt(json['experience_min']),
+      experienceMax: asInt(json['experience_max']),
+      requiredSkills: asStringList(json['required_skills'] ?? json['skills_required']),
+      preferredSkills: asStringList(json['preferred_skills']),
+      location: json['location']?.toString(),
+      latitude: asDouble(json['latitude']),
+      longitude: asDouble(json['longitude']),
+      city: json['city']?.toString(),
+      state: json['state']?.toString(),
+      pincode: json['pincode']?.toString(),
+      openPositions: asInt(json['open_positions'] ?? json['openings']) ?? 1,
+      applicantsCount: asInt(json['applicants_count'] ?? json['application_count']) ?? 0,
+      viewsCount: asInt(json['views_count'] ?? json['views']) ?? 0,
+      distanceKm: asDouble(json['distance'] ?? json['distance_km']),
+      educationRequired: json['education_required'] is List
+          ? (json['education_required'] as List).map((e) => e.toString()).toList().join(', ')
+          : json['education_required']?.toString(),
+      categoryId: asString(json['category_id'] ?? json['category']),
+      categoryName: asString(json['category_name']) ??
+          ((categoryDetails is Map<String, dynamic>) ? categoryDetails['name']?.toString() : null),
+      benefits: asStringList(json['benefits']),
+      applicationDeadline: json['application_deadline']?.toString() ?? asString(json['expires_at']),
+      interviewProcess: json['interview_process']?.toString(),
       isRemote: json['is_remote'] as bool? ?? false,
       isFeatured: json['is_featured'] as bool? ?? false,
       isUrgent: json['is_urgent'] as bool? ?? false,
-      company: json['company'] != null
-          ? CompanyModel.fromJson(json['company'] as Map<String, dynamic>)
-          : null,
+      company: (companyJson is Map<String, dynamic>) ? CompanyModel.fromJson(companyJson) : null,
       isSaved: json['is_saved'] as bool?,
       hasApplied: json['has_applied'] as bool?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 
@@ -374,6 +418,8 @@ class JobModel {
     'pincode': pincode,
     'open_positions': openPositions,
     'applicants_count': applicantsCount,
+    'views_count': viewsCount,
+    if (distanceKm != null) 'distance_km': distanceKm,
     'category_id': categoryId,
     'category_name': categoryName,
     'benefits': benefits,
@@ -426,6 +472,8 @@ class JobModel {
     String? pincode,
     int? openPositions,
     int? applicantsCount,
+    int? viewsCount,
+    double? distanceKm,
     String? categoryId,
     String? categoryName,
     List<String>? benefits,
@@ -473,6 +521,8 @@ class JobModel {
       pincode: pincode ?? this.pincode,
       openPositions: openPositions ?? this.openPositions,
       applicantsCount: applicantsCount ?? this.applicantsCount,
+      viewsCount: viewsCount ?? this.viewsCount,
+      distanceKm: distanceKm ?? this.distanceKm,
       categoryId: categoryId ?? this.categoryId,
       categoryName: categoryName ?? this.categoryName,
       benefits: benefits ?? this.benefits,

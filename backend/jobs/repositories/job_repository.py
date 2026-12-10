@@ -30,10 +30,11 @@ class JobRepository(BaseRepository):
     def search_by_title(self, query):
         return self.filter(title__icontains=query)
 
-    def search(self, query):
+    def search(self, query, queryset=None):
         terms = [t for t in query.split() if t]
         if not terms:
-            return self.model.objects.none()
+            base = queryset if queryset is not None else self.all()
+            return base.none()
         combined = models.Q()
         for term in terms:
             combined |= (
@@ -42,9 +43,12 @@ class JobRepository(BaseRepository):
                 models.Q(company__name__icontains=term) |
                 models.Q(city__icontains=term) |
                 models.Q(state__icontains=term) |
-                models.Q(skills_required__contains=[term])
+                # icontains works across database backends (JSONField `contains`
+                # is PostgreSQL-only and crashes on other backends).
+                models.Q(skills_required__icontains=term)
             )
-        return self.filter(combined)
+        base = queryset if queryset is not None else self.all()
+        return base.filter(combined)
 
     def filter_by_salary_range(self, min_salary, max_salary):
         return self.filter(salary_min__gte=min_salary, salary_max__lte=max_salary)

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JobCare — Project Status Report</title>
+<style>
+  body { font-family: var(--font-sans, sans-serif); color: var(--foreground); background: transparent; margin: 0; padding: 24px; line-height: 1.55; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 34px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  h3 { font-size: 15px; margin: 20px 0 6px; }
+  .sub { color: var(--muted-foreground); font-size: 13px; margin-bottom: 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 10px 0; }
+  th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--secondary); color: var(--secondary-foreground); }
+  code, pre { font-family: var(--font-mono, monospace); font-size: 12.5px; background: var(--code-background); color: var(--code-foreground); }
+  code { padding: 1px 5px; border-radius: 4px; }
+  pre { padding: 12px 14px; border-radius: var(--radius, 8px); overflow-x: auto; line-height: 1.45; }
+  .ok { color: #16a34a; font-weight: 600; }
+  .warn { color: #d97706; font-weight: 600; }
+  .bad { color: #dc2626; font-weight: 600; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+  .pill.g { background: rgba(22,163,74,.15); color: #16a34a; }
+  .pill.y { background: rgba(217,119,6,.15); color: #d97706; }
+  .pill.r { background: rgba(220,38,38,.15); color: #dc2626; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius, 10px); padding: 14px 16px; }
+  .card .n { font-size: 24px; font-weight: 700; }
+  .card .l { color: var(--muted-foreground); font-size: 12.5px; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h1>JobCare — Complete Project Status Report</h1>
+<div class="sub">AI Voice Job Platform for blue/grey-collar workers in India · Repo: github.com/sachin-devadiga/Jobcare · main branch · 32 commits · version 1.0.0+1 · Generated from a full audit + live test run</div>
+
+<div class="grid">
+  <div class="card"><div class="n">336</div><div class="l">Backend tests passing (6 skipped)</div></div>
+  <div class="card"><div class="n">87</div><div class="l">Flutter tests passing</div></div>
+  <div class="card"><div class="n">49</div><div class="l">Web Jest tests passing</div></div>
+  <div class="card"><div class="n">~91</div><div class="l">Backend API endpoints</div></div>
+  <div class="card"><div class="n">71%</div><div class="l">Backend test coverage</div></div>
+  <div class="card"><div class="n">28k+</div><div class="l">Lines of app code (3 codebases)</div></div>
+</div>
+
+<h2>1. Repository layout</h2>
+<pre>jobcare_voice/
+├── backend/            Django 5 + DRF API (12 Django apps, ~10.2k LOC)
+├── frontend_mobile/    Flutter employee app (99 dart files, ~15.2k LOC, Riverpod + GoRouter)
+├── frontend_web/       Next.js 14 employer + admin dashboard (87 files, ~13k LOC, MUI)
+├── docs/               API docs, DB schema, deployment guide, release checklist, legal docs
+├── deploy/             entrypoints (web / celery / celery-beat), nginx, monitoring, postgres config
+├── scripts/            setup.sh, seed_data.py, backup/restore, health_check, production-readiness check
+├── docker-compose.yml  web + db(postgres:15) + redis + celery + beat
+├── render.yaml         Render deployment blueprint (web service + postgres + redis + celery)
+└── start_emulator.bat</pre>
+
+<h2>2. Backend — Django 5 / DRF (fully built &amp; tested)</h2>
+<table>
+  <tr><th>App</th><th>Models</th><th>Endpoints</th><th>Key capability</th><th>Status</th></tr>
+  <tr><td><b>authentication</b></td><td>User, EmailOTP</td><td>14</td><td>Phone/email signup, JWT (SimpleJWT), OTP verify, Firebase phone auth, Google sign-in, forgot/reset password</td><td><span class="pill g">Ready</span></td></tr>
+  <tr><td><b>users</b></td><td>EmployeeProfile</td><td>5</td><td>Worker profiles, skills, experience, voice-built resume</td><td><span class="pill g">Ready</span></td></tr>
+  <tr><td><b>employers</b></td><td>EmployerProfile</td><td>3</td><td>Employer accounts</td><td><span class="pill g">Ready</span></td></tr>
+  <tr><td><b>companies</b></td><td>Company</td><td>3</td><td>Company profiles</td><td><span class="pill g">Ready</span></td></tr>
+  <tr><td><b>jobs</b></td><td>Job, Category, Skill, City</td><td>8</td><td>Job CRUD, search/filters, geo/nearby, featured/urgent</td><td><span class="pill g">Ready</span></td></tr>
+  <tr><td><b>applications</b></td><td>Application</td><td>7</td><td>Apply, withdraw, status pipeline, interview scheduling</td><td><span class="pill g">Ready</span></td></tr>
+  <tr><td><b>chat</b></td><td>Conversation, Participant, Message</td><td>5</td><td>Realtime chat (Django Channels + Redis)</td><td><span class="pill y">Ready*</span></td></tr>
+  <tr><td><b>notifications</b></td><td>Notification, Device</td><td>6</td><td>Push (FCM), email (Brevo REST), SMS (Exotel), WebSocket consumer</td><td><span class="pill y">Ready*</span></td></tr>
+  <tr><td><b>voice_ai</b></td><td>VoiceSession</td><td>7</td><td>Sarvam AI STT/TTS, voice search, voice build-resume (STT → profile extraction → save in one call)</td><td><span class="pill g">Ready</span></td></tr>
+  <tr><td><b>payments</b></td><td>SubscriptionPlan, Subscription, Payment</td><td>7</td><td>Razorpay checkout, subscriptions, invoices (reportlab)</td><td><span class="pill y">Ready*</span></td></tr>
+  <tr><td><b>call_intake</b></td><td>IntakeQuestion, CallSession, CallAnswer</td><td>4</td><td>Automated voice call intake (Exotel), Q&amp;A capture</td><td><span class="pill g">Ready</span></td></tr>
+  <tr><td><b>analytics</b></td><td>— (read models)</td><td>4</td><td>Employer dashboards, AI insights (OpenAI), reports</td><td><span class="pill y">Partial tests</span></td></tr>
+</table>
+<p>*Ready but depends on live third-party keys (see §5).</p>
+
+<h3>Infrastructure &amp; architecture</h3>
+<ul>
+  <li>Layered design: <code>views → services → repositories</code> (base repository pattern), serializers, DRF Spectacular OpenAPI at <code>/api/docs/</code></li>
+  <li>PostgreSQL (prod) · Redis (cache, channels, celery broker) · Celery + django-celery-beat for async/periodic tasks</li>
+  <li>Security: JWT, argon2 hashing, rate limiting (django-ratelimit), security middleware, CORS, validators, bleach sanitization, Sentry ready</li>
+  <li>Admin: Jazzmin-themed Django admin + custom <code>admin_dashboard.py</code>/<code>admin_tools.py</code></li>
+  <li>Swagger/OpenAPI schema generates; 15 minor schema warnings (missing type hints / serializer_class on a few APIViews)</li>
+</ul>
+
+<h2>3. Flutter employee app (frontend_mobile)</h2>
+<table>
+  <tr><th>Layer</th><th>Contents</th></tr>
+  <tr><td><b>Screens (25)</b></td><td>splash, onboarding, language selection, login, signup, OTP verification, forgot password, home, jobs, search results, job detail, applications, saved jobs, profile, edit profile, voice resume, voice assistant, voice help, chat list, chat, messages, notifications, interview schedule, settings, help &amp; support</td></tr>
+  <tr><td><b>State</b></td><td>Riverpod providers (auth, job, application, chat, location, notification…), clean architecture: core / models / repositories / services / providers / widgets</td></tr>
+  <tr><td><b>Key features working</b></td><td>JWT auth with OTP, job search &amp; detail, apply, saved jobs, voice assistant (Sarvam STT/TTS), voice resume builder, chat, notifications, multi-language UI, large touch targets for accessibility</td></tr>
+  <tr><td><b>Build health</b></td><td>0 analyze errors · 25 warnings · ~348 style lints · debug APK builds &amp; installs · <b>verified live on your physical device</b> (A069P) connected to local backend</td></tr>
+  <tr><td><b>Android config</b></td><td>Package <code>com.jobcare.voice</code>, permissions (internet, location, camera, mic, notifications), network security config allows cleartext dev hosts (localhost / 10.0.2.2 / 192.168.1.4)</td></tr>
+</table>
+
+<h2>4. Web dashboard (frontend_web — Next.js 14 + MUI)</h2>
+<ul>
+  <li><b>Admin portal (12 pages):</b> dashboard, users, employers, jobs, categories, applications, payments, analytics, CMS, support, settings, login</li>
+  <li><b>Employer portal (11 pages):</b> dashboard, jobs, post-job, job detail, applicants (+ detail), analytics, company profile, messages, subscriptions, settings, help</li>
+  <li><b>Auth pages:</b> login, signup, forgot-password · PWA enabled (next-pwa + service worker + manifest)</li>
+  <li>Services layer: api, auth, job, application, company, payment, analytics, admin · Forms: react-hook-form + yup · Charts: recharts · Export: xlsx/jsPDF</li>
+  <li><b>Production build passes</b> (21 routes), Jest 49/49, lint 0 errors / 17 warnings</li>
+</ul>
+
+<h2>5. Integrations status</h2>
+<table>
+  <tr><th>Integration</th><th>Purpose</th><th>Local (.env)</th><th>Production (Render)</th></tr>
+  <tr><td>Sarvam AI</td><td>STT / TTS (multilingual voice)</td><td><span class="pill g">Key set</span></td><td>Set</td></tr>
+  <tr><td>OpenAI</td><td>LLM: profile extraction from voice, AI insights</td><td><span class="pill g">Key set</span></td><td>Set</td></tr>
+  <tr><td>Brevo</td><td>Email OTP delivery (REST API)</td><td><span class="pill g">New account verified today — live send tested ✔</span></td><td>Set (old account)</td></tr>
+  <tr><td>Exotel</td><td>SMS + voice call intake</td><td><span class="pill y">Key set, webhook token missing</span></td><td>Set</td></tr>
+  <tr><td>Razorpay</td><td>Payments / subscriptions</td><td><span class="pill r">Not configured</span></td><td>Set</td></tr>
+  <tr><td>Firebase (FCM)</td><td>Push notifications</td><td><span class="pill r">Not configured</span></td><td>Set</td></tr>
+  <tr><td>AWS S3</td><td>Media storage</td><td><span class="pill r">Not configured</span></td><td>Set</td></tr>
+  <tr><td>PostgreSQL</td><td>Primary DB</td><td><span class="pill g">Running (jobcare_db, 5 users / 15 jobs seeded)</span></td><td>Render Postgres</td></tr>
+  <tr><td>Redis</td><td>Cache / channels / celery</td><td><span class="pill r">Not running locally</span> (falls back for cache; Celery &amp; websocket chat need it)</td><td>Render Redis</td></tr>
+</table>
+
+<h2>6. Test &amp; quality summary (today's full run)</h2>
+<table>
+  <tr><th>Check</th><th>Result</th><th>Notes</th></tr>
+  <tr><td>Django test suite</td><td><span class="ok">336 passed / 6 skipped</span></td><td>Includes security, performance, integration suites</td></tr>
+  <tr><td>Django system check</td><td><span class="ok">0 issues</span></td><td>No pending migrations</td></tr>
+  <tr><td>Coverage</td><td><span class="warn">71%</span></td><td>Weak: analytics/ai_services 11%, payments/services 26%, users/views 37%, voice_ai ~50%</td></tr>
+  <tr><td>Flutter analyze</td><td><span class="ok">0 errors</span> / 25 warnings / ~348 info</td><td>Release checklist target: 0/0</td></tr>
+  <tr><td>Flutter tests</td><td><span class="ok">87 / 87</span></td><td></td></tr>
+  <tr><td>Web build (next build)</td><td><span class="ok">Success — 21 routes</span></td><td></td></tr>
+  <tr><td>Web tests (Jest)</td><td><span class="ok">49 / 49</span></td><td>login, dashboard, jobform, applicants, analytics</td></tr>
+  <tr><td>Web lint</td><td><span class="ok">0 errors</span> / 17 warnings</td><td>All one pattern in service files</td></tr>
+  <tr><td>Live device run</td><td><span class="ok">APK installed &amp; launched on A069P</span></td><td>No crashes; earlier build failure was a Windows file-lock, fixed by <code>flutter clean</code></td></tr>
+  <tr><td>Live API E2E</td><td><span class="ok">Login → JWT → jobs list → OTP email → OTP verify</span></td><td>Verified against local backend on port 8001</td></tr>
+</table>
+
+<h2>7. What's live on this machine right now</h2>
+<ul>
+  <li><b>Backend:</b> <code>runserver 0.0.0.0:8001</code> (8000 is occupied by an old dev-server from a different project — not JobCare)</li>
+  <li><b>Mobile app:</b> installed &amp; running on your phone; bridge = <code>adb reverse tcp:8000 → host 8001</code>; mobile <code>.env</code> points to <code>http://localhost:8000/api/v1</code></li>
+  <li><b>Test logins:</b> <code>smoketest@jobcare.dev / TestPass123!</code> (verified employee)</li>
+  <li><b>Email:</b> new Brevo account live — OTP emails deliver to your Gmail</li>
+</ul>
+
+<h2>8. Pending / to-do before release</h2>
+<div class="two">
+<div>
+<h3>Blocking for production</h3>
+<ul>
+  <li>Update Render env vars with the <b>new Brevo API key + sender</b> (local is on new account; Render still on old one)</li>
+  <li>Start Redis locally for Celery tasks, WebSocket chat &amp; beat jobs</li>
+  <li>Fill placeholder keys in <code>frontend_mobile/.env</code>: Firebase, Google Sign-In client ID, Razorpay, Maps</li>
+  <li>Exotel webhook token + recording allowed hosts</li>
+  <li>Release builds not yet produced: <code>flutter build apk/appbundle --release</code>, iOS build (needs macOS)</li>
+  <li>Store listings / signing keys / Play Store assets</li>
+</ul>
+<h3>Code quality backlog</h3>
+<ul>
+  <li>Raise coverage in analytics (11%), payments (26%), users/views (37%)</li>
+  <li>Fix 15 drf-spectacular warnings (add serializer_class / type hints) so API docs are complete</li>
+  <li>Replace <code>audioop</code> usage in <code>voice_ai/views.py</code> (removed in Python 3.13)</li>
+  <li>Clean Flutter: 25 warnings (unused imports, one invalid <code>notifyListeners</code> in auth_provider) + style lints</li>
+  <li>Clean web: 17 anonymous-default-export lint warnings</li>
+</ul>
+</div>
+<div>
+<h3>Housekeeping</h3>
+<ul>
+  <li><code>frontend_web/public/sw.js</code> is git-tracked but regenerated each build — gitignore it or commit only at releases</li>
+  <li>Untracked <code>frontend_mobile/emulator_run_log.txt</code> (old failure log) — delete or ignore</li>
+  <li>No <code>CHANGELOG.md</code> (required by your own release checklist)</li>
+  <li>Release checklist items largely unchecked: version bumps, dependency audit (<code>flutter pub outdated</code>, <code>pip-audit</code>, <code>npm audit</code>), docker-compose verification, manual QA sign-off (auth, search, voice, payments flows)</li>
+  <li>Manual QA on real devices: OTP on real phone numbers, voice flows in regional languages, payment sandbox</li>
+</ul>
+<h3>Known quirks (not bugs)</h3>
+<ul>
+  <li>Seed data: all 15 jobs had expired dates — 5 re-activated today for testing; keep seeding fresh dates</li>
+  <li>Email "sender" shows as the Gmail account; verify a domain sender for branding</li>
+  <li>Port 8000 squatter process (other project) — close it if no longer needed</li>
+</ul>
+<h3>Recently completed (last commits)</h3>
+<ul>
+  <li>Education dialog with dropdown selector</li>
+  <li>Voice build-resume endpoint (STT → profile → save)</li>
+  <li>30s API timeout for Render cold starts + real error messages in app</li>
+  <li>OTP moved to database (cross-worker fix), Brevo REST migration, rebrand to "JobCare"</li>
+</ul>
+</div>
+</div>
+
+<h2>9. Bottom line</h2>
+<p>The core product is <b>functionally complete across all three codebases</b>: worker app (voice-first job search/apply/resume), employer+admin web dashboard, and the API behind them — with strong automated-test coverage of critical paths and everything proven live today (build → run → login → OTP email → job listing). What remains is <b>configuration, not construction</b>: third-party keys for payments/push/storage, a release APK, Redis locally, and the release-checklist hygiene items.</p>
+
+</body>
+</html>

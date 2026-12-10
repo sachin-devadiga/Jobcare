@@ -50,7 +50,7 @@ class AuthState {
 
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _authRepository;
-  final ChangeNotifier _listenable = ChangeNotifier();
+  final _AuthListenable _listenable = _AuthListenable();
 
   AuthNotifier(this._authRepository) : super(const AuthState());
 
@@ -68,7 +68,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     // The router instance is stable and listens to this notifier for redirect
     // updates. Notify it in the same state transition so navigation is not
     // deferred beyond the lifecycle of the current route.
-    _listenable.notifyListeners();
+    _listenable.notify();
   }
 
   Future<void> checkAuth() async {
@@ -237,7 +237,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> updateName(String name) async {
-    state = state.copyWith(user: state.user?.copyWith(name: name), isNewUser: false);
+    final trimmed = name.trim();
+    // Persist to backend so the new-user onboarding name actually saves.
+    try {
+      await _authRepository.updateProfileName(trimmed);
+    } catch (_) {
+      // Keep the local update even if the server is temporarily unavailable.
+    }
+    state = state.copyWith(
+      user: state.user?.copyWith(name: trimmed),
+      isNewUser: false,
+    );
   }
 
   Future<void> logout() async {
@@ -253,4 +263,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(failure: null);
   }
 
+}
+
+/// Thin ChangeNotifier wrapper so router refreshes don't call
+/// notifyListeners from outside the class hierarchy.
+class _AuthListenable extends ChangeNotifier {
+  void notify() => notifyListeners();
 }

@@ -1,88 +1,149 @@
 'use client';
 import { createTheme } from '@mui/material/styles';
 
+/**
+ * Apna-style design system - matches apna.co exactly.
+ * Primary: Apna Green #1F8268
+ * Text: Deep Ink #190A28
+ * Muted: Slate #8C8594
+ * Borders: #D1CED4 / #E8E7EA
+ * Background: #FFFFFF / #F8FAFC
+ */
+
+const apna = {
+  green: {
+    900: '#134E40',
+    800: '#145645',
+    700: '#146857',
+    600: '#1A755E',
+    500: '#1F8268',
+    400: '#269A8F',
+    300: '#31B6A8',
+    200: '#48D1C4',
+    100: '#99E6DE',
+    50:  '#E6F7F4',
+  },
+  ink: {
+    900: '#190A28',
+    800: '#241235',
+    700: '#2F1A42',
+    600: '#3A224F',
+    500: '#4D3951',
+    400: '#5F4770',
+    300: '#71558F',
+    200: '#8C8594',
+    100: '#B3AEB8',
+    50:  '#E8E7EA',
+  },
+  surface: {
+    50: '#FFFFFF',
+    100: '#FAFAFC',
+    200: '#F5F5F7',
+    300: '#F0F0F2',
+  },
+  border: '#E8E7EA',
+  borderInput: '#D1CED4',
+  success: '#2BB793',
+  warning: '#FFD166',
+  info: '#83BDE4',
+};
+
 const commonTypography = {
   fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  h1: { fontWeight: 700, fontSize: '2rem', lineHeight: 1.2 },
-  h2: { fontWeight: 700, fontSize: '1.75rem', lineHeight: 1.25 },
-  h3: { fontWeight: 600, fontSize: '1.5rem', lineHeight: 1.3 },
-  h4: { fontWeight: 600, fontSize: '1.25rem', lineHeight: 1.35 },
-  h5: { fontWeight: 600, fontSize: '1.1rem', lineHeight: 1.4 },
-  h6: { fontWeight: 600, fontSize: '1rem', lineHeight: 1.45 },
-  subtitle1: { fontWeight: 500, fontSize: '1rem', lineHeight: 1.5 },
-  subtitle2: { fontWeight: 500, fontSize: '0.875rem', lineHeight: 1.5 },
-  body1: { fontSize: '1rem', lineHeight: 1.6 },
-  body2: { fontSize: '0.875rem', lineHeight: 1.6 },
+  h1: { fontWeight: 700, fontSize: '2rem', lineHeight: 1.2, color: apna.ink[900] },
+  h2: { fontWeight: 700, fontSize: '1.75rem', lineHeight: 1.25, color: apna.ink[900] },
+  h3: { fontWeight: 600, fontSize: '1.5rem', lineHeight: 1.3, color: apna.ink[900] },
+  h4: { fontWeight: 600, fontSize: '1.25rem', lineHeight: 1.35, color: apna.ink[900] },
+  h5: { fontWeight: 600, fontSize: '1.1rem', lineHeight: 1.4, color: apna.ink[900] },
+  h6: { fontWeight: 600, fontSize: '1rem', lineHeight: 1.45, color: apna.ink[900] },
+  subtitle1: { fontWeight: 500, fontSize: '1rem', lineHeight: 1.5, color: apna.ink[800] },
+  subtitle2: { fontWeight: 500, fontSize: '0.875rem', lineHeight: 1.5, color: apna.ink[800] },
+  body1: { fontSize: '1rem', lineHeight: 1.6, color: apna.ink[900] },
+  body2: { fontSize: '0.875rem', lineHeight: 1.6, color: apna.ink[200] },
   button: { fontWeight: 600, fontSize: '0.875rem', textTransform: 'none' },
-  caption: { fontSize: '0.75rem', lineHeight: 1.5 },
-  overline: { fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' },
+  caption: { fontSize: '0.75rem', lineHeight: 1.5, color: apna.ink[200] },
+  overline: { fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: apna.ink[200] },
 };
 
 const commonComponents = {
   MuiCssBaseline: {
     styleOverrides: {
-      body: { scrollbarWidth: 'thin' },
+      body: { scrollbarWidth: 'thin', backgroundColor: '#FFFFFF' },
       '*::-webkit-scrollbar': { width: '6px', height: '6px' },
       '*::-webkit-scrollbar-track': { background: 'transparent' },
-      '*::-webkit-scrollbar-thumb': { background: 'rgba(0,0,0,0.15)', borderRadius: '3px' },
+      '*::-webkit-scrollbar-thumb': { background: 'rgba(31,130,104,0.2)', borderRadius: '4px' },
     },
   },
   MuiButton: {
     styleOverrides: {
       root: {
-        borderRadius: 12,
+        borderRadius: 8,
         padding: '10px 24px',
+        minHeight: 42,
         transition: 'all 0.2s ease-in-out',
-        '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' },
+        fontWeight: 600,
       },
-      contained: { boxShadow: '0 2px 8px rgba(0,0,0,0.1)' },
-      outlined: { borderWidth: 2, '&:hover': { borderWidth: 2 } },
-      sizeSmall: { padding: '6px 16px', fontSize: '0.8125rem' },
-      sizeLarge: { padding: '14px 32px', fontSize: '1rem' },
+      contained: {
+        backgroundColor: apna.green[500],
+        color: '#FFFFFF',
+        boxShadow: 'none',
+        '&:hover': { backgroundColor: '#1a6b56', boxShadow: 'none' },
+      },
+      outlined: {
+        borderColor: apna.green[500],
+        color: apna.green[500],
+        '&:hover': { borderColor: '#1a6b56', backgroundColor: 'rgba(31,130,104,0.04)' },
+      },
+      text: { color: apna.green[500], '&:hover': { backgroundColor: 'rgba(31,130,104,0.04)' } },
+      sizeSmall: { padding: '6px 16px', fontSize: '0.8125rem', minHeight: 34 },
+      sizeLarge: { padding: '14px 32px', fontSize: '1rem', minHeight: 52 },
     },
   },
   MuiCard: {
     styleOverrides: {
       root: {
-        borderRadius: 16,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06)',
-        transition: 'all 0.3s ease-in-out',
-        backdropFilter: 'blur(20px)',
-        '&:hover': { boxShadow: '0 10px 40px rgba(0,0,0,0.1)' },
+        borderRadius: 12,
+        border: `1px solid ${apna.border}`,
+        boxShadow: '0 1px 3px rgba(25,10,40,0.04)',
+        backgroundColor: '#FFFFFF',
+        transition: 'all 0.2s ease-in-out',
+        '&:hover': { boxShadow: '0 4px 16px rgba(25,10,40,0.08)' },
       },
     },
   },
   MuiPaper: {
     styleOverrides: {
-      root: { borderRadius: 16 },
-      elevation1: { boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06)' },
-      elevation2: { boxShadow: '0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06)' },
-      elevation3: { boxShadow: '0 10px 15px rgba(0,0,0,0.08), 0 4px 6px rgba(0,0,0,0.05)' },
+      root: { borderRadius: 12, backgroundColor: '#FFFFFF' },
+      elevation1: { boxShadow: '0 1px 3px rgba(25,10,40,0.06)' },
+      elevation2: { boxShadow: '0 4px 8px rgba(25,10,40,0.06)' },
+      elevation3: { boxShadow: '0 8px 24px rgba(25,10,40,0.08)' },
     },
   },
   MuiTextField: {
     styleOverrides: {
       root: {
         '& .MuiOutlinedInput-root': {
-          borderRadius: 12,
-          transition: 'all 0.2s ease',
-          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(99,102,241,0.5)' },
-          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderWidth: 2 },
+          borderRadius: 8,
+          fontSize: '0.875rem',
+          '& fieldset': { borderColor: apna.borderInput },
+          '&:hover fieldset': { borderColor: apna.green[500] },
+          '&.Mui-focused fieldset': { borderColor: apna.green[500], borderWidth: 1 },
         },
-        '& .MuiInputLabel-root': { fontWeight: 500 },
+        '& .MuiInputLabel-root': { fontSize: '0.875rem', color: apna.ink[200] },
+        '& .MuiInputLabel-root.Mui-focused': { color: apna.green[500] },
         '& .MuiFormHelperText-root': { marginLeft: 0 },
       },
     },
   },
   MuiSelect: {
     styleOverrides: {
-      root: { borderRadius: 12 },
+      root: { borderRadius: 8 },
     },
   },
   MuiChip: {
     styleOverrides: {
-      root: { borderRadius: 8, fontWeight: 500, fontSize: '0.8125rem' },
-      filled: { '&:hover': { filter: 'brightness(0.95)' } },
+      root: { borderRadius: 6, fontWeight: 500, fontSize: '0.8125rem' },
+      filled: { '&:hover': { filter: 'brightness(0.97)' } },
     },
   },
   MuiTableHead: {
@@ -90,79 +151,86 @@ const commonComponents = {
       root: {
         '& .MuiTableCell-head': {
           fontWeight: 600,
-          backgroundColor: 'rgba(99,102,241,0.04)',
-          fontSize: '0.8125rem',
+          backgroundColor: apna.surface[200],
+          color: apna.ink[200],
+          fontSize: '0.75rem',
           textTransform: 'uppercase',
           letterSpacing: '0.05em',
+          borderBottom: `1px solid ${apna.border}`,
         },
       },
     },
   },
   MuiTableCell: {
     styleOverrides: {
-      root: { padding: '14px 16px', borderBottomColor: 'rgba(0,0,0,0.06)' },
+      root: { padding: '12px 14px', borderBottomColor: apna.border, color: apna.ink[900] },
     },
   },
   MuiTableRow: {
     styleOverrides: {
-      root: { transition: 'background 0.2s', '&:hover': { backgroundColor: 'rgba(99,102,241,0.02)' } },
+      root: { transition: 'background 0.2s', '&:hover': { backgroundColor: apna.surface[200] } },
     },
   },
   MuiTab: {
     styleOverrides: {
-      root: { borderRadius: 8, minHeight: 42, fontWeight: 500 },
+      root: { borderRadius: 8, minHeight: 40, fontWeight: 500, textTransform: 'none' },
     },
   },
   MuiTabs: {
     styleOverrides: {
-      indicator: { borderRadius: 4, height: 3 },
+      indicator: { borderRadius: 4, height: 3, backgroundColor: apna.green[500] },
     },
   },
   MuiDialog: {
     styleOverrides: {
-      paper: { borderRadius: 20, padding: 8 },
+      paper: { borderRadius: 16, padding: 8 },
     },
   },
   MuiAlert: {
     styleOverrides: {
-      root: { borderRadius: 12 },
-      standardSuccess: { backgroundColor: 'rgba(34,197,94,0.1)', color: '#059669' },
-      standardError: { backgroundColor: 'rgba(239,68,68,0.1)', color: '#DC2626' },
-      standardWarning: { backgroundColor: 'rgba(234,179,8,0.1)', color: '#D97706' },
-      standardInfo: { backgroundColor: 'rgba(59,130,246,0.1)', color: '#2563EB' },
+      root: { borderRadius: 8 },
+      standardSuccess: { backgroundColor: '#E6F7F4', color: apna.green[700] },
+      standardError: { backgroundColor: '#FBECED', color: '#8F1D22' },
+      standardWarning: { backgroundColor: '#FFF8E6', color: '#8A6D1A' },
+      standardInfo: { backgroundColor: '#F0F7FC', color: '#2D6A9A' },
     },
   },
   MuiAvatar: {
     styleOverrides: {
-      root: { fontWeight: 600, fontSize: '0.875rem' },
+      root: { fontWeight: 600, fontSize: '0.875rem', backgroundColor: apna.green[500], color: '#FFFFFF' },
     },
   },
   MuiTooltip: {
     styleOverrides: {
-      tooltip: { borderRadius: 8, padding: '8px 12px', fontSize: '0.75rem' },
+      tooltip: { borderRadius: 8, padding: '8px 12px', fontSize: '0.75rem', backgroundColor: apna.ink[900], color: '#FFFFFF' },
     },
   },
   MuiMenu: {
     styleOverrides: {
-      paper: { borderRadius: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.12)' },
+      paper: { borderRadius: 12, border: `1px solid ${apna.border}`, boxShadow: '0 4px 16px rgba(25,10,40,0.1)' },
     },
   },
   MuiListItemButton: {
     styleOverrides: {
-      root: { borderRadius: 12, margin: '2px 8px', transition: 'all 0.2s' },
+      root: { borderRadius: 8, margin: '2px 4px', transition: 'all 0.2s' },
     },
   },
   MuiSwitch: {
     styleOverrides: {
-      root: { width: 44, height: 24, padding: 0, '& .MuiSwitch-switchBase': { padding: 0, margin: 2, transitionDuration: '300ms' } },
-      thumb: { width: 20, height: 20, boxShadow: '0 2px 4px rgba(0,0,0,0.2)' },
-      track: { borderRadius: 12, opacity: 1 },
+      root: { width: 44, height: 24, padding: 0, '& .MuiSwitch-switchBase': { padding: 0, margin: 2, transitionDuration: '300ms', '&.Mui-checked': { color: apna.green[500] } } },
+      thumb: { width: 20, height: 20, boxShadow: '0 2px 4px rgba(25,10,40,0.15)' },
+      track: { borderRadius: 12, opacity: 0.3, backgroundColor: apna.ink[200] },
     },
   },
   MuiLinearProgress: {
     styleOverrides: {
-      root: { borderRadius: 4 },
-      bar: { borderRadius: 4 },
+      root: { borderRadius: 4, backgroundColor: apna.ink[50] },
+      bar: { borderRadius: 4, backgroundColor: apna.green[500] },
+    },
+  },
+  MuiSkeleton: {
+    styleOverrides: {
+      root: { backgroundColor: 'rgba(140,133,148,0.12)' },
     },
   },
 };
@@ -170,67 +238,88 @@ const commonComponents = {
 const lightTheme = createTheme({
   palette: {
     mode: 'light',
-    primary: { main: '#6366F1', light: '#818CF8', dark: '#4F46E5', contrastText: '#FFFFFF' },
-    secondary: { main: '#8B5CF6', light: '#A78BFA', dark: '#7C3AED', contrastText: '#FFFFFF' },
-    error: { main: '#EF4444', light: '#F87171', dark: '#DC2626' },
-    warning: { main: '#F59E0B', light: '#FBBF24', dark: '#D97706' },
-    info: { main: '#3B82F6', light: '#60A5FA', dark: '#2563EB' },
-    success: { main: '#22C55E', light: '#4ADE80', dark: '#16A34A' },
-    background: { default: '#F8FAFC', paper: '#FFFFFF' },
-    text: { primary: '#1E293B', secondary: '#64748B', disabled: '#94A3B8' },
-    divider: 'rgba(0,0,0,0.06)',
-    action: { active: '#6366F1', hover: 'rgba(99,102,241,0.04)', selected: 'rgba(99,102,241,0.08)', disabled: 'rgba(0,0,0,0.26)' },
+    primary: {
+      main: apna.green[500],
+      light: apna.green[400],
+      dark: '#1a6b56',
+      contrastText: '#FFFFFF',
+    },
+    secondary: {
+      main: apna.ink[500],
+      light: apna.ink[400],
+      dark: apna.ink[600],
+      contrastText: '#FFFFFF',
+    },
+    error: { main: '#E5484D', light: '#F87171', dark: '#C93A3F' },
+    warning: { main: '#E8B94A', light: apna.warning, dark: '#B8892E' },
+    info: { main: '#83BDE4', light: '#A9D3EC', dark: '#5A94C4' },
+    success: { main: apna.success, light: '#45D1A5', dark: '#1F9A78' },
+    background: { default: '#FFFFFF', paper: '#FFFFFF' },
+    text: { primary: apna.ink[900], secondary: apna.ink[200], disabled: apna.ink[100] },
+    divider: apna.border,
+    action: {
+      active: apna.green[500],
+      hover: 'rgba(31,130,104,0.04)',
+      selected: 'rgba(31,130,104,0.08)',
+      disabled: 'rgba(25,10,40,0.26)',
+    },
   },
   typography: commonTypography,
-  shape: { borderRadius: 12 },
-  components: {
-    ...commonComponents,
-    MuiAppBar: {
-      styleOverrides: {
-        root: { backgroundColor: 'rgba(255,255,255,0.8)', backdropFilter: 'blur(20px)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
-      },
-    },
-    MuiDrawer: {
-      styleOverrides: {
-        paper: { backgroundColor: '#FFFFFF', borderRight: '1px solid rgba(0,0,0,0.06)' },
-      },
-    },
-  },
+  shape: { borderRadius: 8 },
+  components: { ...commonComponents },
 });
 
 const darkTheme = createTheme({
   palette: {
     mode: 'dark',
-    primary: { main: '#818CF8', light: '#A5B4FC', dark: '#6366F1', contrastText: '#FFFFFF' },
-    secondary: { main: '#A78BFA', light: '#C4B5FD', dark: '#8B5CF6', contrastText: '#FFFFFF' },
-    error: { main: '#F87171', light: '#FCA5A5', dark: '#EF4444' },
-    warning: { main: '#FBBF24', light: '#FCD34D', dark: '#F59E0B' },
-    info: { main: '#60A5FA', light: '#93C5FD', dark: '#3B82F6' },
-    success: { main: '#4ADE80', light: '#86EFAC', dark: '#22C55E' },
-    background: { default: '#0F172A', paper: '#1E293B' },
-    text: { primary: '#F1F5F9', secondary: '#94A3B8', disabled: '#64748B' },
-    divider: 'rgba(255,255,255,0.06)',
-    action: { active: '#818CF8', hover: 'rgba(129,140,248,0.08)', selected: 'rgba(129,140,248,0.12)', disabled: 'rgba(255,255,255,0.3)' },
+    primary: {
+      main: apna.green[300],
+      light: apna.green[200],
+      dark: apna.green[400],
+      contrastText: '#FFFFFF',
+    },
+    secondary: {
+      main: apna.ink[300],
+      light: apna.ink[200],
+      dark: apna.ink[400],
+      contrastText: '#FFFFFF',
+    },
+    error: { main: '#F87171', light: '#FECACA', dark: '#DC2626' },
+    warning: { main: '#FFD166', light: '#FCE7A8', dark: '#D97706' },
+    info: { main: '#83BDE4', light: '#A9D3EC', dark: '#2563EB' },
+    success: { main: apna.success, light: '#45D1A5', dark: '#059669' },
+    background: { default: '#0F0B18', paper: '#191225' },
+    text: { primary: '#F2EEF4', secondary: apna.ink[100], disabled: apna.ink[200] },
+    divider: 'rgba(232,231,234,0.12)',
+    action: {
+      active: apna.green[300],
+      hover: 'rgba(255,255,255,0.04)',
+      selected: 'rgba(255,255,255,0.08)',
+      disabled: 'rgba(255,255,255,0.3)',
+    },
   },
   typography: commonTypography,
-  shape: { borderRadius: 12 },
+  shape: { borderRadius: 8 },
   components: {
     ...commonComponents,
-    MuiAppBar: {
-      styleOverrides: {
-        root: { backgroundColor: 'rgba(30,41,59,0.8)', backdropFilter: 'blur(20px)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' },
-      },
-    },
-    MuiDrawer: {
-      styleOverrides: {
-        paper: { backgroundColor: '#1E293B', borderRight: '1px solid rgba(255,255,255,0.06)' },
-      },
-    },
     MuiCard: {
       styleOverrides: {
         root: {
-          backgroundColor: '#1E293B',
-          backgroundImage: 'linear-gradient(rgba(255,255,255,0.02), rgba(255,255,255,0.02))',
+          backgroundColor: '#191225',
+          borderColor: 'rgba(232,231,234,0.12)',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        root: { backgroundColor: '#191225' },
+      },
+    },
+    MuiTableHead: {
+      styleOverrides: {
+        root: {
+          '& .MuiTableCell-head': { backgroundColor: 'rgba(255,255,255,0.03)' },
         },
       },
     },
@@ -238,14 +327,14 @@ const darkTheme = createTheme({
 });
 
 export const gradients = {
-  primary: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
-  secondary: 'linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)',
-  success: 'linear-gradient(135deg, #22C55E 0%, #14B8A6 100%)',
-  warning: 'linear-gradient(135deg, #F59E0B 0%, #F97316 100%)',
-  error: 'linear-gradient(135deg, #EF4444 0%, #EC4899 100%)',
-  info: 'linear-gradient(135deg, #3B82F6 0%, #6366F1 100%)',
-  dark: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)',
-  glass: 'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
+  primary: `linear-gradient(135deg, ${apna.green[500]} 0%, ${apna.green[400]} 100%)`,
+  secondary: `linear-gradient(135deg, ${apna.ink[500]} 0%, ${apna.ink[400]} 100%)`,
+  brand: `linear-gradient(135deg, ${apna.green[500]} 0%, ${apna.green[400]} 100%)`,
+  dark: `linear-gradient(135deg, ${apna.ink[900]} 0%, ${apna.ink[700]} 100%)`,
+  success: `linear-gradient(135deg, ${apna.success} 0%, #45D1A5 100%)`,
+  warning: `linear-gradient(135deg, ${apna.warning} 0%, #FCE7A8 100%)`,
+  info: `linear-gradient(135deg, ${apna.info} 0%, #A9D3EC 100%)`,
 };
 
 export { lightTheme, darkTheme };
+export const apnaColors = apna;

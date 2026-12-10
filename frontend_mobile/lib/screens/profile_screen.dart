@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../providers/providers.dart';
 import '../routes/route_names.dart';
 import '../theme/app_colors.dart';
@@ -51,7 +52,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 children: [
                   _buildProfileHeader(user, profile, lang),
                   const SizedBox(height: 16),
-                  _buildCompletionCard(profile?.completionScore ?? 0.7, lang),
+                  _buildCompletionCard(profile?.completionScore ?? 0.0, lang),
                   const SizedBox(height: 16),
                   _buildActionCard(
                     icon: Icons.mic_rounded,
@@ -62,15 +63,62 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     lang: lang,
                   ),
                   const SizedBox(height: 16),
+                  if ((profile?.resumeUrl ?? '').isNotEmpty)
+                    _buildActionCard(
+                      icon: Icons.picture_as_pdf_rounded,
+                      title: AppStrings.get('download_pdf', lang),
+                      subtitle: AppStrings.get('resume_generated', lang),
+                      onTap: () async {
+                        final url = Uri.tryParse(profile?.resumeUrl ?? '');
+                        if (url != null && await canLaunchUrl(url)) {
+                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                      lang: lang,
+                    ),
+                  const SizedBox(height: 16),
                   _buildSectionCard(AppStrings.get('work_experience', lang), Icons.work_outline, _editExperiences),
                   _buildSectionCard(AppStrings.get('education', lang), Icons.school_outlined, _editEducation),
                   _buildSectionCard(AppStrings.get('skills', lang), Icons.star_outline, _editSkills),
+                  _buildSectionCard(AppStrings.get('languages_known', lang), Icons.translate_rounded, _editLanguages),
+                  _buildSectionCard(AppStrings.get('expected_salary', lang), Icons.currency_rupee_rounded, _editExpectedSalary),
+                  _buildSectionCard(AppStrings.get('preferred_locations', lang), Icons.location_on_outlined, _editPreferredLocations),
+                  _buildSectionCard(AppStrings.get('availability', lang), Icons.event_available_rounded, _editAvailability),
                   const SizedBox(height: 24),
                   _buildLogoutButton(lang),
                   const SizedBox(height: 100),
                 ],
               ),
             ),
+    );
+  }
+
+  Future<String?> _showNumberEditor({
+    required String title,
+    String? initialValue,
+  }) async {
+    final controller = TextEditingController(text: initialValue ?? '');
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title, style: const TextStyle(fontSize: 17)),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(prefixText: '₹ '),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -124,6 +172,90 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         .toSet()
         .toList();
     await ref.read(profileProvider.notifier).updateEmployeeProfile(skills: skills);
+  }
+
+  Future<void> _editLanguages() async {
+    final profile = ref.read(profileProvider).employeeProfile;
+    final value = await _showCollectionEditor(
+      title: AppStrings.get('languages_known', lang()),
+      hint: 'One language per line, e.g. Hindi',
+      initialValue:
+          (profile?.languages ?? const []).map((l) => l.name).join('\n'),
+    );
+    if (value == null) return;
+    final languages = value
+        .split('\n')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toSet()
+        .toList();
+    await ref
+        .read(profileProvider.notifier)
+        .updateEmployeeProfile(languages: languages);
+  }
+
+  String lang() => ref.read(languageProvider);
+
+  Future<void> _editExpectedSalary() async {
+    final profile = ref.read(profileProvider).employeeProfile;
+    final current = profile?.expectedSalary;
+    final value = await _showNumberEditor(
+      title: AppStrings.get('expected_salary', lang()),
+      initialValue: current,
+    );
+    if (value == null) return;
+    await ref
+        .read(profileProvider.notifier)
+        .updateEmployeeProfile(expectedSalary: value);
+  }
+
+  Future<void> _editPreferredLocations() async {
+    final profile = ref.read(profileProvider).employeeProfile;
+    final value = await _showCollectionEditor(
+      title: AppStrings.get('preferred_locations', lang()),
+      hint: 'One city per line, e.g. Bangalore',
+      initialValue: (profile?.preferredLocations ?? const []).join('\n'),
+    );
+    if (value == null) return;
+    final locations = value
+        .split('\n')
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty)
+        .toSet()
+        .toList();
+    await ref
+        .read(profileProvider.notifier)
+        .updateEmployeeProfile(preferredLocations: locations);
+  }
+
+  Future<void> _editAvailability() async {
+    final options = <(String, bool, String)>[
+      ('immediate', true, 'Immediately'),
+      ('1_week', true, 'Within 1 week'),
+      ('2_weeks', true, 'Within 2 weeks'),
+      ('1_month', true, 'Within 1 month'),
+      ('not_available', false, 'Currently not available'),
+    ];
+    final selected = await showDialog<(String, bool, String)>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(AppStrings.get('availability', lang())),
+        children: options
+            .map((option) => SimpleDialogOption(
+                  onPressed: () => Navigator.pop(dialogContext, option),
+                  child: Text(option.$3,
+                      style: const TextStyle(fontSize: 15)),
+                ))
+            .toList(),
+      ),
+    );
+    if (selected == null) return;
+    await ref.read(profileProvider.notifier).updateEmployeeProfile(
+          isAvailable: selected.$2,
+          noticePeriod: selected.$2 && selected.$1 != 'immediate'
+              ? selected.$1
+              : null,
+        );
   }
 
   Future<void> _editExperiences() async {

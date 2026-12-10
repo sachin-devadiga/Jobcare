@@ -115,7 +115,7 @@ export default function AdminCMSPage() {
       <Typography variant="h5" sx={{ fontWeight: 700, color: '#F1F5F9', mb: 3 }}>Content Management</Typography>
 
       <Tabs value={tab} onChange={(_, v) => setTab(v)}
-        sx={{ mb: 3, '& .MuiTab-root': { color: '#64748B', textTransform: 'none' }, '& .Mui-selected': { color: '#818CF8' } }}>
+        sx={{ mb: 3, '& .MuiTab-root': { color: '#64748B', textTransform: 'none' }, '& .Mui-selected': { color: '#2A4D7E' } }}>
         <Tab icon={<BannerIcon />} label="Banners" />
         <Tab icon={<CampaignIcon />} label="Announcements" />
         <Tab icon={<NotificationsIcon />} label="Broadcast" />
@@ -127,7 +127,7 @@ export default function AdminCMSPage() {
       {tab === 0 && (
         <Box>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => { setEditingBanner(null); setBannerForm({ title: '', subtitle: '', imageUrl: '', linkUrl: '', isActive: true }); setBannerDialogOpen(true); }}
-            sx={{ mb: 2, bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Add Banner</Button>
+            sx={{ mb: 2, bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Add Banner</Button>
           {banners.length === 0 ? (
             <Typography sx={{ color: '#64748B', textAlign: 'center', py: 8 }}>No banners yet</Typography>
           ) : (
@@ -164,7 +164,7 @@ export default function AdminCMSPage() {
       {tab === 1 && (
         <Box>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => { setAnnouncementForm({ title: '', message: '', type: 'info' }); setAnnounceDialogOpen(true); }}
-            sx={{ mb: 2, bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Create Announcement</Button>
+            sx={{ mb: 2, bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Create Announcement</Button>
           {announcements.length === 0 ? (
             <Typography sx={{ color: '#64748B', textAlign: 'center', py: 8 }}>No announcements yet</Typography>
           ) : announcements.map((ann, i) => (
@@ -197,7 +197,7 @@ export default function AdminCMSPage() {
             <MenuItem value="error">Error</MenuItem>
           </TextField>
           <Button variant="contained" onClick={handleBroadcast} disabled={!broadcastForm.title || !broadcastForm.message}
-            sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Send Broadcast</Button>
+            sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Send Broadcast</Button>
         </Card>
       )}
 
@@ -275,7 +275,7 @@ export default function AdminCMSPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setBannerDialogOpen(false)} sx={{ color: '#94A3B8' }}>Cancel</Button>
-          <Button onClick={handleSaveBanner} disabled={!bannerForm.title} variant="contained" sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Save</Button>
+          <Button onClick={handleSaveBanner} disabled={!bannerForm.title} variant="contained" sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Save</Button>
         </DialogActions>
       </Dialog>
 
@@ -287,7 +287,7 @@ export default function AdminCMSPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAnnounceDialogOpen(false)} sx={{ color: '#94A3B8' }}>Cancel</Button>
-          <Button onClick={handleSaveAnnouncement} disabled={!announcementForm.title} variant="contained" sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Create</Button>
+          <Button onClick={handleSaveAnnouncement} disabled={!announcementForm.title} variant="contained" sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Create</Button>
         </DialogActions>
       </Dialog>
 
@@ -301,7 +301,7 @@ export default function AdminCMSPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setContentEditOpen(false)} sx={{ color: '#94A3B8' }}>Cancel</Button>
-          <Button onClick={handleSaveSection} variant="contained" sx={{ bgcolor: '#818CF8', '&:hover': { bgcolor: '#6366F1' } }}>Save</Button>
+          <Button onClick={handleSaveSection} variant="contained" sx={{ bgcolor: '#2A4D7E', '&:hover': { bgcolor: '#13294B' } }}>Save</Button>
         </DialogActions>
       </Dialog>
     </Box>

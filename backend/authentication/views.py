@@ -1,4 +1,5 @@
 import logging
+import re
 import secrets
 import string
 from django.conf import settings
@@ -31,6 +32,17 @@ from .exotel_sms_service import (
     ExotelSMSNotConfiguredError,
 )
 from notifications.services import EmailNotificationService
+from .diotp_service import (
+    DiOTPError,
+    DiOTPNotConfiguredError,
+    DiOTPUnavailableError,
+    DiOTPInvalidCodeError,
+    DiOTPExpiredError,
+    DiOTPTrialRestrictedError,
+    DiOTPRateLimitedError,
+    send_otp as diotp_send_otp,
+    verify_otp as diotp_verify_otp,
+)
 
 logger = logging.getLogger('jobcare')
 User = get_user_model()
@@ -43,6 +55,77 @@ EMAIL_OTP_TTL = 300
 EMAIL_OTP_MAX_SENDS = 3
 EMAIL_OTP_VERIFY_MAX_ATTEMPTS = 5
 EMAIL_OTP_VERIFY_ATTEMPT_WINDOW = 300
+DIOTP_REQUEST_KEY = 'diotp_request:{}'
+DIOTP_EMAIL_KEY = 'diotp_email:{}'
+DIOTP_VERIFY_ATTEMPTS_KEY = 'diotp_verify_attempts:{}'
+DIOTP_VERIFY_MAX_ATTEMPTS = 5
+DIOTP_VERIFY_ATTEMPT_WINDOW = 300
+
+
+def _diotp_enabled():
+    return settings.AUTH_OTP_PROVIDER == 'diotp'
+
+
+def _authenticate_phone_user(phone, otp_data):
+    """Create or log in the user once an OTP has been verified.
+
+    The requested role becomes the account's primary role only when it is
+    explicitly provided; the JWT also carries it as active_role so each
+    session is role-scoped. Mobile sends employee, web sends employer.
+    """
+    user = User.objects.filter(phone=phone).first()
+    is_new_user = False
+    name = otp_data.get('name', '')
+    email = (otp_data.get('email') or '').strip().lower()
+    explicit_role = otp_data.get('role')
+
+    if not user:
+        is_new_user = True
+        clean = phone.lstrip('+')
+        if not email:
+            email = f'{clean}{PHONE_EMAIL_SUFFIX}'
+        elif User.objects.filter(email=email).exists():
+            email = f'{clean}{PHONE_EMAIL_SUFFIX}'
+        user = User.objects.create_user(
+            email=email,
+            phone=phone,
+            name=name,
+            role=explicit_role or 'employee',
+            is_verified=True,
+        )
+    else:
+        updated = []
+        if name:
+            user.name = name
+            updated.append('name')
+        if email and not User.objects.filter(email=email).exclude(pk=user.pk).exists():
+            user.email = email
+            updated.append('email')
+        if explicit_role in (User.Role.EMPLOYEE, User.Role.EMPLOYER) and user.role != explicit_role:
+            user.role = explicit_role
+            updated.append('role')
+        if updated:
+            user.save(update_fields=updated)
+
+    # Ensure the role-specific profile exists so the app/web never hit 404.
+    try:
+        if explicit_role == 'employee' or (explicit_role is None and user.role == 'employee'):
+            from users.models import EmployeeProfile
+            EmployeeProfile.objects.get_or_create(
+                user=user,
+                defaults={'full_name': user.name or user.email.split('@')[0]},
+            )
+        elif explicit_role == 'employer' or (explicit_role is None and user.role == 'employer'):
+            from employers.models import EmployerProfile
+            EmployerProfile.objects.get_or_create(
+                user=user,
+                defaults={'full_name': user.name or user.email.split('@')[0]},
+            )
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('Failed to ensure role profile')
+
+    return user, is_new_user
 
 def _is_placeholder_email(email):
     return bool(email) and email.lower().endswith(INTERNAL_EMAIL_SUFFIXES)
@@ -88,8 +171,13 @@ def _send_otp_email(email, otp, purpose):
     return True
 
 
-def _tokens_for(user):
+def _tokens_for(user, active_role=None):
+    """Issue a JWT pair. active_role lets the same phone act as employee in the
+    mobile app and employer on the web without mutating the stored role."""
     refresh = RefreshToken.for_user(user)
+    if active_role in ('employee', 'employer', 'admin'):
+        refresh['active_role'] = active_role
+        refresh.access_token['active_role'] = active_role
     return {'user': UserSerializer(user).data, 'access': str(refresh.access_token), 'refresh': str(refresh)}
 
 
@@ -238,6 +326,8 @@ class FirebasePhoneVerifyView(APIView):
                 user.save(update_fields=['name'])
 
         refresh = RefreshToken.for_user(user)
+        refresh['active_role'] = role
+        refresh.access_token['active_role'] = role
         
         return Response({
             'success': True,
@@ -252,12 +342,12 @@ class FirebasePhoneVerifyView(APIView):
 
 @extend_schema(tags=['Authentication'])
 class SendPhoneOTPView(APIView):
-    """Generate a 6-digit OTP and deliver it via Exotel SMS.
+    """Send a login OTP over SMS.
 
-    OTP state (code, 5-minute expiry, 3 sends per 5 minutes) is kept in
-    cache and is vendor-agnostic; only the send call touches Exotel.
-    Also serves as the resend endpoint — code generation is idempotent
-    with respect to the SMS vendor.
+    With AUTH_OTP_PROVIDER=diotp, DiOTP generates and delivers the code and we
+    only keep its request_id for the verify call. The legacy Exotel path is
+    kept for environments that have not switched providers yet.
+    Also serves as the resend endpoint.
     """
     permission_classes = [AllowAny]
 
@@ -267,6 +357,7 @@ class SendPhoneOTPView(APIView):
             return Response({'success': False, 'errors': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
 
         phone = serializer.validated_data['phone']
+        email = serializer.validated_data.get('email', '')
 
         attempts_key = f'phone_otp_attempts:{phone}'
         attempts = cache.get(attempts_key, 0)
@@ -276,6 +367,48 @@ class SendPhoneOTPView(APIView):
                 {'success': False, 'message': 'Too many OTP requests. Try again later.'},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
             )
+
+        if _diotp_enabled():
+            try:
+                request_id = diotp_send_otp(phone, purpose='login')
+            except DiOTPNotConfiguredError:
+                return Response(
+                    {'success': False, 'message': 'SMS OTP service is not configured.'},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+            except DiOTPTrialRestrictedError as exc:
+                return Response(
+                    {'success': False, 'message': str(exc)},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            except DiOTPRateLimitedError as exc:
+                return Response(
+                    {'success': False, 'message': str(exc)},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+            except DiOTPUnavailableError as exc:
+                return Response(
+                    {'success': False, 'message': str(exc)},
+                    status=status.HTTP_502_BAD_GATEWAY,
+                )
+            except DiOTPError as exc:
+                return Response(
+                    {'success': False, 'message': str(exc)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            cache.set(DIOTP_REQUEST_KEY.format(phone), request_id, timeout=300)
+            if email:
+                cache.set(DIOTP_EMAIL_KEY.format(phone), email, timeout=300)
+            else:
+                cache.delete(DIOTP_EMAIL_KEY.format(phone))
+            cache.delete(DIOTP_VERIFY_ATTEMPTS_KEY.format(phone))
+            cache.set(attempts_key, attempts + 1, timeout=300)
+            return Response({
+                'success': True,
+                'message': 'OTP sent successfully',
+                'channel': 'sms',
+            })
 
         otp = _generate_otp()
         cache.set(f'phone_otp:{phone}', otp, timeout=300)
@@ -316,6 +449,59 @@ class VerifyPhoneOTPView(APIView):
         phone = serializer.validated_data['phone']
         otp = serializer.validated_data['otp']
 
+        if _diotp_enabled():
+            attempts_key = DIOTP_VERIFY_ATTEMPTS_KEY.format(phone)
+            attempts = cache.get(attempts_key, 0)
+            if attempts >= DIOTP_VERIFY_MAX_ATTEMPTS:
+                return Response(
+                    {'success': False, 'message': 'Too many OTP attempts. Please request a new code.'},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
+            request_id = cache.get(DIOTP_REQUEST_KEY.format(phone))
+            if not request_id:
+                return Response(
+                    {'success': False, 'message': 'Invalid or expired OTP'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            try:
+                verified = diotp_verify_otp(request_id, otp)
+            except (DiOTPInvalidCodeError, DiOTPExpiredError, DiOTPError) as exc:
+                cache.set(attempts_key, attempts + 1, timeout=DIOTP_VERIFY_ATTEMPT_WINDOW)
+                status_code = (
+                    status.HTTP_429_TOO_MANY_REQUESTS
+                    if isinstance(exc, DiOTPRateLimitedError)
+                    else status.HTTP_400_BAD_REQUEST
+                )
+                if isinstance(exc, DiOTPUnavailableError):
+                    status_code = status.HTTP_502_BAD_GATEWAY
+                return Response(
+                    {'success': False, 'message': str(exc)},
+                    status=status_code,
+                )
+            if not verified:
+                cache.set(attempts_key, attempts + 1, timeout=DIOTP_VERIFY_ATTEMPT_WINDOW)
+                return Response(
+                    {'success': False, 'message': 'Invalid or expired OTP'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            cache.delete(DIOTP_REQUEST_KEY.format(phone))
+            cache.delete(DIOTP_VERIFY_ATTEMPTS_KEY.format(phone))
+            cache.delete(f'phone_otp_attempts:{phone}')
+            otp_data = dict(serializer.validated_data)
+            if 'role' not in request.data:
+                otp_data.pop('role', None)
+            otp_data['email'] = cache.get(DIOTP_EMAIL_KEY.format(phone), '')
+            cache.delete(DIOTP_EMAIL_KEY.format(phone))
+            user, is_new_user = _authenticate_phone_user(phone, otp_data)
+            return Response({
+                'success': True,
+                'is_new_user': is_new_user,
+                'data': _tokens_for(user, active_role=otp_data.get('role')),
+            }, status=status.HTTP_200_OK)
+
         cached_otp = cache.get(f'phone_otp:{phone}')
         if cached_otp is None or secrets.compare_digest(str(cached_otp), str(otp)) is False:
             return Response(
@@ -325,33 +511,14 @@ class VerifyPhoneOTPView(APIView):
 
         cache.delete(f'phone_otp:{phone}')
         cache.delete(f'phone_otp_attempts:{phone}')
-
-        user = User.objects.filter(phone=phone).first()
-        is_new_user = False
-
-        if not user:
-            is_new_user = True
-            clean = phone.lstrip('+')
-            email = f"{clean}{PHONE_EMAIL_SUFFIX}"
-            name = serializer.validated_data.get('name', '')
-            role = serializer.validated_data.get('role', 'employee')
-            user = User.objects.create_user(
-                email=email,
-                phone=phone,
-                name=name,
-                role=role,
-                is_verified=True,
-            )
-        else:
-            name = serializer.validated_data.get('name', '')
-            if name:
-                user.name = name
-                user.save(update_fields=['name'])
-
+        otp_data = dict(serializer.validated_data)
+        if 'role' not in request.data:
+            otp_data.pop('role', None)
+        user, is_new_user = _authenticate_phone_user(phone, otp_data)
         return Response({
             'success': True,
             'is_new_user': is_new_user,
-            'data': _tokens_for(user),
+            'data': _tokens_for(user, active_role=otp_data.get('role')),
         }, status=status.HTTP_200_OK)
 
 
@@ -420,15 +587,17 @@ class EmailOTPRequestView(APIView):
         cache.delete(f'email_otp_verify_attempts:{phone}')
 
         smtp_configured = bool(settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD)
+        api_configured = bool(getattr(settings, 'BREVO_API_KEY', ''))
         if settings.DEBUG:
             logger.info(
                 f'DEV OTP for {phone} ({email}): {otp} '
-                f'(SMTP {"configured" if smtp_configured else "not configured"})'
+                f'(SMTP {"configured" if smtp_configured else "not configured"}, '
+                f'API {"configured" if api_configured else "not configured"})'
             )
-        if settings.DEBUG and not smtp_configured:
+        if settings.DEBUG and not (smtp_configured or api_configured):
             pass
-        elif not smtp_configured:
-            logger.error('Email OTP requested but SMTP is not configured')
+        elif not (smtp_configured or api_configured):
+            logger.error('Email OTP requested but no email provider is configured')
             return Response(
                 {'success': False, 'message': 'Email service not configured. Please contact support.'},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -516,7 +685,7 @@ class EmailOTPVerifyView(APIView):
         return Response({
             'success': True,
             'is_new_user': is_new_user,
-            'data': _tokens_for(user),
+            'data': _tokens_for(user, active_role=serializer.validated_data.get('role')),
         }, status=status.HTTP_200_OK)
 
 

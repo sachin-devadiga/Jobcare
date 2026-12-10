@@ -1,11 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../providers/chat_provider.dart';
 import '../providers/providers.dart';
+import '../providers/chat_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/shimmer_loading.dart';
 import '../widgets/empty_state.dart';
+
+String _formatChatTime(DateTime? time) {
+  if (time == null) return '';
+  final now = DateTime.now();
+  final diff = now.difference(time);
+  if (diff.inDays == 0) {
+    final hour = time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
+    final minute = time.minute.toString().padLeft(2, '0');
+    final suffix = time.hour >= 12 ? 'PM' : 'AM';
+    return '$hour:$minute $suffix';
+  }
+  if (diff.inDays == 1) return 'Yesterday';
+  if (diff.inDays < 7) return '${diff.inDays}d ago';
+  return '${time.day}/${time.month}/${time.year}';
+}
 
 class ChatListScreen extends ConsumerStatefulWidget {
   const ChatListScreen({super.key});
@@ -117,14 +132,16 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
 }
 
 class _ConversationTile extends StatelessWidget {
-  final dynamic conversation;
+  final ConversationItem conversation;
   final bool isMe;
 
   const _ConversationTile({required this.conversation, required this.isMe});
 
   @override
   Widget build(BuildContext context) {
-    final name = conversation.otherParticipant?['name'] ?? 'Employer';
+    final rawName = conversation.otherParticipant?['name']?.toString() ?? '';
+    final name = rawName.trim().isEmpty ? 'Employer' : rawName;
+    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'E';
     final hasUnread = conversation.unreadCount > 0;
 
     return ListTile(
@@ -132,7 +149,7 @@ class _ConversationTile extends StatelessWidget {
       leading: CircleAvatar(
         radius: 28,
         backgroundColor: AppColors.surface,
-        child: Text(name[0].toUpperCase(), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+        child: Text(initial, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
       ),
       title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
       subtitle: Text(
@@ -145,7 +162,10 @@ class _ConversationTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          const Text('12:30 PM', style: TextStyle(fontSize: 11, color: Colors.grey)),
+          Text(
+            _formatChatTime(conversation.lastMessageAt ?? conversation.lastMessage?.createdAt),
+            style: const TextStyle(fontSize: 11, color: Colors.grey),
+          ),
           if (hasUnread)
             Container(
               margin: const EdgeInsets.only(top: 4),

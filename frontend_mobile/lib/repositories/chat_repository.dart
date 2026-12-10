@@ -29,17 +29,17 @@ class ChatMessage {
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
     return ChatMessage(
-      id: json['id'] as String,
-      conversationId: json['conversation'] as String? ?? json['conversation_id'] as String,
-      senderId: json['sender'] as String? ?? json['sender_id'] as String,
-      senderName: json['sender_name'] as String? ?? '',
-      senderAvatar: json['sender_avatar'] as String?,
-      content: json['content'] as String? ?? '',
-      attachmentUrl: json['attachment_url'] as String?,
-      messageType: json['message_type'] as String? ?? 'text',
+      id: json['id']?.toString() ?? '',
+      conversationId: (json['conversation'] ?? json['conversation_id'])?.toString() ?? '',
+      senderId: (json['sender'] ?? json['sender_id'])?.toString() ?? '',
+      senderName: json['sender_name']?.toString() ?? '',
+      senderAvatar: json['sender_avatar']?.toString(),
+      content: json['content']?.toString() ?? '',
+      attachmentUrl: json['attachment_url']?.toString(),
+      messageType: json['message_type']?.toString() ?? 'text',
       isRead: json['is_read'] as bool? ?? false,
-      readAt: json['read_at'] != null ? DateTime.parse(json['read_at'] as String) : null,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      readAt: DateTime.tryParse(json['read_at']?.toString() ?? ''),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 
@@ -82,19 +82,19 @@ class ConversationInfo {
 
   factory ConversationInfo.fromJson(Map<String, dynamic> json) {
     return ConversationInfo(
-      id: json['id'] as String,
-      jobId: json['job'] as String?,
-      subject: json['subject'] as String? ?? '',
-      lastMessageAt: json['last_message_at'] != null
-          ? DateTime.parse(json['last_message_at'] as String)
-          : null,
-      lastMessage: json['last_message'] != null
+      id: json['id']?.toString() ?? '',
+      jobId: json['job']?.toString(),
+      subject: json['subject']?.toString() ?? '',
+      lastMessageAt: DateTime.tryParse(json['last_message_at']?.toString() ?? ''),
+      lastMessage: json['last_message'] is Map<String, dynamic>
           ? ChatMessage.fromJson(json['last_message'] as Map<String, dynamic>)
           : null,
-      unreadCount: json['unread_count'] as int? ?? 0,
-      otherParticipant: json['other_participant'] as Map<String, dynamic>?,
+      unreadCount: (json['unread_count'] as num?)?.toInt() ?? 0,
+      otherParticipant: json['other_participant'] is Map<String, dynamic>
+          ? json['other_participant'] as Map<String, dynamic>
+          : null,
       isOnline: json['is_online'] as bool? ?? false,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 }

@@ -175,8 +175,8 @@ Examples:
 
 ```bash
 # Clone repository
-git clone https://github.com/your-org/jobcare-voice.git
-cd jobcare-voice
+git clone https://github.com/sachin-devadiga/Jobcare.git
+cd Jobcare/jobcare_voice
 
 # Set up environment
 cp .env.example .env
@@ -216,7 +216,6 @@ flutter test --coverage
 # Web dashboard tests
 cd frontend_web
 npm test
-npm run test:coverage
 ```
 
 ### 3. Code Quality
@@ -234,7 +233,6 @@ dart format --set-exit-if-changed lib/
 
 # Web
 npm run lint
-npm run format:check
 ```
 
 ### 4. Building

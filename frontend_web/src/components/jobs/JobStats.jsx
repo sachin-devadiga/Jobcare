@@ -10,10 +10,10 @@ export default function JobStats({ stats }) {
   if (!stats) return null;
 
   const statCards = [
-    { icon: <VisibilityIcon />, label: 'Views', value: formatNumber(stats.views || 0), color: '#6366F1', bg: 'rgba(99,102,241,0.1)' },
+    { icon: <VisibilityIcon />, label: 'Views', value: formatNumber(stats.views || 0), color: '#13294B', bg: 'rgba(19,41,75,0.1)' },
     { icon: <PeopleIcon />, label: 'Applications', value: formatNumber(stats.applications || 0), color: '#22C55E', bg: 'rgba(34,197,94,0.1)' },
     { icon: <BookmarkIcon />, label: 'Saves', value: formatNumber(stats.saves || 0), color: '#F59E0B', bg: 'rgba(245,158,11,0.1)' },
-    { icon: <ThumbUpIcon />, label: 'Interviews', value: formatNumber(stats.interviews || 0), color: '#EC4899', bg: 'rgba(236,72,153,0.1)' },
+    { icon: <ThumbUpIcon />, label: 'Interviews', value: formatNumber(stats.interviews || 0), color: '#C2932F', bg: 'rgba(194,147,47,0.1)' },
   ];
 
   return (
@@ -42,7 +42,7 @@ export default function JobStats({ stats }) {
             <LinearProgress
               variant="determinate"
               value={Math.min(stats.conversionRate, 100)}
-              sx={{ height: 8, borderRadius: 4, bgcolor: 'rgba(99,102,241,0.1)' }}
+              sx={{ height: 8, borderRadius: 4, bgcolor: 'rgba(19,41,75,0.1)' }}
             />
           </Box>
         )}

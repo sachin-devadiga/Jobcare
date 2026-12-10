@@ -299,12 +299,13 @@ void main() {
     test('fromJson parses correctly', () {
       final json = {
         'id': 'pay1',
-        'user_id': 'u1',
+        'user': 'u1',
         'amount': 499.0,
         'currency': 'INR',
         'status': 'success',
-        'payment_method': 'upi',
-        'transaction_id': 'txn123',
+        'payment_for': 'subscription',
+        'razorpay_order_id': 'order_123',
+        'razorpay_payment_id': 'pay_123',
         'created_at': now.toIso8601String(),
         'updated_at': now.toIso8601String(),
       };
@@ -313,7 +314,7 @@ void main() {
 
       expect(payment.amount, 499.0);
       expect(payment.status, PaymentStatus.success);
-      expect(payment.paymentMethod, 'upi');
+      expect(payment.razorpayPaymentId, 'pay_123');
     });
   });
 

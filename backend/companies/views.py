@@ -63,7 +63,23 @@ class CompanyListCreateView(APIView):
                 {'success': False, 'message': 'Validation failed', 'errors': serializer.errors},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        serializer.save()
+        company = serializer.save()
+
+        # Link the newly created company to the employer so /companies/mine/
+        # and job posting work immediately.
+        if request.user.role == 'employer':
+            from employers.models import EmployerProfile
+            profile, _ = EmployerProfile.objects.get_or_create(
+                user=request.user,
+                defaults={
+                    'full_name': request.user.name or request.user.email.split('@')[0],
+                    'company': company,
+                },
+            )
+            if profile.company_id != company.id:
+                profile.company = company
+                profile.save(update_fields=['company'])
+
         return Response(
             {'success': True, 'message': 'Company created', 'data': serializer.data},
             status=status.HTTP_201_CREATED,
@@ -140,6 +156,55 @@ class CompanyDetailView(APIView):
         company.delete()
         return Response(
             {'success': True, 'message': 'Company deleted'},
+            status=status.HTTP_200_OK,
+        )
+
+
+@extend_schema(tags=['Companies'])
+class MyCompanyView(APIView):
+    """Stage 04: employer company branding — get or update the requesting
+    employer's own company (EmployerProfile.company)."""
+    permission_classes = [IsAuthenticated, IsEmployer]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def _get_my_company(self, user):
+        profile = getattr(user, 'employer_profile', None)
+        return profile.company if profile else None
+
+    @extend_schema(
+        responses={200: CompanySerializer},
+        description="Get the employer's own company profile",
+    )
+    def get(self, request):
+        company = self._get_my_company(request.user)
+        if not company:
+            return Response(
+                {'success': False, 'message': 'No company linked to your employer profile'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response({'success': True, 'data': CompanySerializer(company).data})
+
+    @extend_schema(
+        request=CompanySerializer,
+        responses={200: CompanySerializer},
+        description="Update the employer's own company profile (multipart accepted for logo/banner)",
+    )
+    def patch(self, request):
+        company = self._get_my_company(request.user)
+        if not company:
+            return Response(
+                {'success': False, 'message': 'No company linked to your employer profile'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        serializer = CompanySerializer(company, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return Response(
+                {'success': False, 'message': 'Validation failed', 'errors': serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer.save()
+        return Response(
+            {'success': True, 'message': 'Company updated', 'data': serializer.data},
             status=status.HTTP_200_OK,
         )
 

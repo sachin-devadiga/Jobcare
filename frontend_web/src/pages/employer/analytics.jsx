@@ -95,7 +95,7 @@ export default function AnalyticsPage() {
         head: [['Metric', 'Value']],
         body: metrics,
         theme: 'grid',
-        headStyles: { fillColor: [99, 102, 241] },
+        headStyles: { fillColor: [19, 41, 75] },
       });
 
       const jobs = (jobAnalytics?.jobs || jobAnalytics || []).slice(0, 10);
@@ -112,7 +112,7 @@ export default function AnalyticsPage() {
           head: [['Job Title', 'Views', 'Apps', 'Interviews', 'Hires']],
           body: jobRows,
           theme: 'grid',
-          headStyles: { fillColor: [99, 102, 241] },
+          headStyles: { fillColor: [19, 41, 75] },
         });
       }
 
@@ -124,7 +124,7 @@ export default function AnalyticsPage() {
           head: [['Stage', 'Count']],
           body: funnelRows,
           theme: 'grid',
-          headStyles: { fillColor: [99, 102, 241] },
+          headStyles: { fillColor: [19, 41, 75] },
         });
       }
 
@@ -306,7 +306,7 @@ export default function AnalyticsPage() {
             showDownload
             dateFormat="MMM d"
             dataKeys={[
-              { key: 'applications', color: '#6366F1', name: 'Applications' },
+              { key: 'applications', color: '#13294B', name: 'Applications' },
               { key: 'views', color: '#F59E0B', name: 'Views' },
               { key: 'interviews', color: '#22C55E', name: 'Interviews' },
             ]}
@@ -430,7 +430,7 @@ export default function AnalyticsPage() {
                   height={250}
                   showDownload={false}
                   showTypeToggle={false}
-                  dataKeys={[{ key: 'count', color: '#6366F1', name: 'Applications' }]}
+                  dataKeys={[{ key: 'count', color: '#13294B', name: 'Applications' }]}
                 />
               )}
             </CardContent>
@@ -453,7 +453,7 @@ export default function AnalyticsPage() {
                   height={250}
                   showDownload={false}
                   showTypeToggle={false}
-                  dataKeys={[{ key: 'count', color: '#8B5CF6', name: 'Jobs' }]}
+                  dataKeys={[{ key: 'count', color: '#C2932F', name: 'Jobs' }]}
                 />
               )}
             </CardContent>

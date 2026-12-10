@@ -215,9 +215,13 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 class SendPhoneOTPSerializer(serializers.Serializer):
     phone = serializers.CharField(required=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
 
     def validate_phone(self, value):
         return validate_phone_number(value)
+
+    def validate_email(self, value):
+        return (value or '').lower().strip()
 
 
 class EmailOTPRequestSerializer(serializers.Serializer):

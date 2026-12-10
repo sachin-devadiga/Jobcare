@@ -68,9 +68,11 @@ class MyApplicationsView(APIView):
         description='Get my job applications',
     )
     def get(self, request):
-        if request.user.is_employee:
+        from authentication.permissions import get_active_role
+        role = get_active_role(request)
+        if role == 'employee':
             applications = repo.get_by_employee(request.user.id)
-        elif request.user.is_employer:
+        elif role == 'employer':
             applications = repo.get_by_employer(request.user.id)
         else:
             applications = repo.all()
@@ -164,7 +166,33 @@ class ApplicationStatusUpdateView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        application.status = serializer.validated_data['status']
+        new_status = serializer.validated_data['status']
+        # Stage 04: pipeline transition guard. Terminal states may not leave the
+        # pipeline; withdrawal is only allowed before deep stages.
+        terminal_statuses = {
+            Application.Status.REJECTED,
+            Application.Status.WITHDRAWN,
+            Application.Status.HIRED,
+        }
+        if application.status in terminal_statuses and new_status != application.status:
+            return Response(
+                {'success': False,
+                 'message': f'Application is {application.status} and cannot move to {new_status}'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if (new_status == Application.Status.WITHDRAWN
+                and application.status in {
+                    Application.Status.INTERVIEW_SCHEDULED,
+                    Application.Status.SELECTED,
+                    Application.Status.OFFERED,
+                } and application.employee != request.user):
+            return Response(
+                {'success': False,
+                 'message': 'Employers cannot withdraw an application after interview stage'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        application.status = new_status
         if 'employer_notes' in request.data:
             application.employer_notes = request.data.get('employer_notes', '')
         if serializer.validated_data.get('rejection_reason'):

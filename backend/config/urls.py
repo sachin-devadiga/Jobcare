@@ -50,6 +50,7 @@ api_urlpatterns = [
     path('payments/', include('payments.urls')),
     path('analytics/', include('analytics.urls')),
     path('intake/', include('call_intake.urls')),
+    path('system/', include('system.urls')),
 ]
 
 urlpatterns = [

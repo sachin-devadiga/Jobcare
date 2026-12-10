@@ -110,7 +110,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Text(
               authState.isNewUser
                   ? 'Complete your profile to find jobs'
-                  : (authState.otpSent ? '${AppStrings.get('otp_description', lang)} ${_emailController.text}' : AppStrings.get('find_job_today', lang)),
+                  : (authState.otpSent
+                      ? '${AppStrings.get('otp_description', lang)} +91 ${_phoneController.text.replaceAll(RegExp(r'[^0-9]'), '')}'
+                      : AppStrings.get('find_job_today', lang)),
               style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
             ),
             const SizedBox(height: 40),

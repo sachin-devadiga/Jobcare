@@ -78,7 +78,7 @@ export default function StatsCard({
               <Skeleton variant="text" width={120} height={40} sx={{ mb: 1 }} />
               <Skeleton variant="text" width={100} height={20} />
             </Box>
-            <Skeleton variant="rounded" width={56} height={56} sx={{ borderRadius: 3 }} />
+            <Skeleton variant="rounded" width={46} height={46} sx={{ borderRadius: 2.5 }} />
           </Box>
         </CardContent>
       </Card>
@@ -132,15 +132,16 @@ export default function StatsCard({
           </Box>
           <Box
             sx={{
-              width: 56,
-              height: 56,
-              borderRadius: 3,
+              width: 46,
+              height: 46,
+              borderRadius: 2.5,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               bgcolor: iconBg,
               color: iconColor,
               flexShrink: 0,
+              ml: 1,
             }}
           >
             {icon}

@@ -59,6 +59,17 @@ class AuthService {
     }
   }
 
+  Future<void> updateProfileName(String name) async {
+    try {
+      await _apiService.patch(
+        'users/profile/',
+        data: {'full_name': name},
+      );
+    } on DioException catch (e) {
+      throw handleException(e.error);
+    }
+  }
+
   Future<void> resetPassword({
     required String email,
     required String otp,
@@ -92,6 +103,7 @@ class AuthService {
         data: {
           'phone': normalizedPhone,
           'otp': otp,
+          'role': 'employee',
           if (name != null && name.isNotEmpty) 'name': name,
         },
       );

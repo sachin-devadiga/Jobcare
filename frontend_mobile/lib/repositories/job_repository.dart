@@ -1,6 +1,7 @@
 import '../services/job_service.dart';
 import '../services/storage_service.dart';
 import '../models/job_model.dart';
+import '../models/job_search_filters.dart';
 import '../models/category_model.dart';
 
 class JobRepository {
@@ -97,6 +98,24 @@ class JobRepository {
       location: location,
       jobType: jobType,
     );
+  }
+
+  /// Structured, filter-driven search (salary/experience/education/fresher/
+  /// remote/urgent/distance) against the backend search endpoint.
+  Future<List<JobModel>> searchWithFilters(
+    JobSearchFilters filters, {
+    int page = 1,
+    int limit = 20,
+  }) async {
+    return await _jobService.searchWithFilters(filters, page: page, limit: limit);
+  }
+
+  Future<List<JobModel>> getUrgentJobs({int limit = 10}) async {
+    return await _jobService.getUrgentJobs(limit: limit);
+  }
+
+  Future<List<JobModel>> getLatestJobs({int limit = 10}) async {
+    return await _jobService.getLatestJobs(limit: limit);
   }
 
   Future<List<CategoryModel>> getCategories() async {

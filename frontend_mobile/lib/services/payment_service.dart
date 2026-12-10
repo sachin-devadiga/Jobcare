@@ -1,50 +1,88 @@
 import 'package:dio/dio.dart';
-import '../core/error.dart';
+
 import 'api_service.dart';
+import '../core/error.dart';
 import '../models/payment_model.dart';
 
+/// Payment service wired to the backend Razorpay architecture:
+///
+///   GET  /payments/plans/                     list active plans
+///   POST /payments/create-order/              create a Razorpay order
+///   POST /payments/verify/                    verify a Razorpay payment
+///   GET  /payments/history/                   payment history
+///   POST /payments/subscriptions/create/      create a subscription
+///   GET  /payments/subscriptions/             list subscriptions
+///   POST /payments/subscriptions/<id>/cancel/ cancel a subscription
+///
+/// No real transaction is initiated here; the order creation step only
+/// succeeds when Razorpay keys are configured server-side.
 class PaymentService {
   final ApiService _apiService;
 
   PaymentService(this._apiService);
 
-  Future<Map<String, dynamic>> createOrder({
-    required double amount,
-    String currency = 'INR',
-    String? description,
+  Map<String, dynamic> _payload(Response response) {
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      final payload = data['data'];
+      if (payload is Map<String, dynamic>) return payload;
+      return data;
+    }
+    return <String, dynamic>{};
+  }
+
+  List<Map<String, dynamic>> _results(Response response) {
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+      final payload = data['data'];
+      if (payload is Map<String, dynamic>) {
+        final results = payload['results'];
+        if (results is List) {
+          return results.whereType<Map<String, dynamic>>().toList();
+        }
+      }
+    }
+    return [];
+  }
+
+  /// Creates a Razorpay order for a plan (employer-only endpoint).
+  Future<RazorpayOrderModel> createOrder({
+    required String planId,
+    String paymentFor = 'subscription',
   }) async {
     try {
       final response = await _apiService.post(
-        '/payments/create-order',
-        data: {
-          'amount': amount,
-          'currency': currency,
-          'description': description,
-        },
+        '/payments/create-order/',
+        data: {'plan_id': planId, 'payment_for': paymentFor},
       );
-      return response.data as Map<String, dynamic>;
+      final payload = _payload(response);
+      final orderJson = payload['order'] is Map<String, dynamic>
+          ? payload['order'] as Map<String, dynamic>
+          : payload;
+      return RazorpayOrderModel.fromJson(orderJson);
     } on DioException catch (e) {
       throw handleException(e.error);
     }
   }
 
+  /// Verifies a Razorpay payment server-side.
   Future<PaymentModel> verifyPayment({
-    required String orderId,
-    required String paymentId,
-    required String signature,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    String? planId,
   }) async {
     try {
       final response = await _apiService.post(
-        '/payments/verify',
+        '/payments/verify/',
         data: {
-          'order_id': orderId,
-          'payment_id': paymentId,
-          'signature': signature,
+          'razorpay_order_id': razorpayOrderId,
+          'razorpay_payment_id': razorpayPaymentId,
+          'razorpay_signature': razorpaySignature,
+          if (planId != null) 'plan_id': planId,
         },
       );
-      final data = response.data as Map<String, dynamic>;
-      return PaymentModel.fromJson(
-          data['payment'] as Map<String, dynamic>);
+      return PaymentModel.fromJson(_payload(response));
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -56,25 +94,10 @@ class PaymentService {
   }) async {
     try {
       final response = await _apiService.get(
-        '/payments',
+        '/payments/history/',
         queryParameters: {'page': page, 'limit': limit},
       );
-      final data = response.data as Map<String, dynamic>;
-      final payments = data['payments'] as List<dynamic>;
-      return payments
-          .map((e) => PaymentModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } on DioException catch (e) {
-      throw handleException(e.error);
-    }
-  }
-
-  Future<PaymentModel> getPaymentById(String id) async {
-    try {
-      final response = await _apiService.get('/payments/$id');
-      final data = response.data as Map<String, dynamic>;
-      return PaymentModel.fromJson(
-          data['payment'] as Map<String, dynamic>);
+      return _results(response).map(PaymentModel.fromJson).toList();
     } on DioException catch (e) {
       throw handleException(e.error);
     }
@@ -82,12 +105,17 @@ class PaymentService {
 
   Future<List<SubscriptionPlan>> getSubscriptionPlans() async {
     try {
-      final response = await _apiService.get('/subscriptions/plans');
-      final data = response.data as Map<String, dynamic>;
-      final plans = data['plans'] as List<dynamic>;
-      return plans
-          .map((e) =>
-              SubscriptionPlan.fromJson(e as Map<String, dynamic>))
+      final response = await _apiService.get('payments/plans/');
+      final payload = _payload(response);
+      dynamic plans;
+      if (payload is List) {
+        plans = payload;
+      } else {
+        plans = payload['plans'] ?? payload['results'] ?? const <dynamic>[];
+      }
+      return (plans as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(SubscriptionPlan.fromJson)
           .toList();
     } on DioException catch (e) {
       throw handleException(e.error);
@@ -96,62 +124,43 @@ class PaymentService {
 
   Future<SubscriptionModel> subscribe({
     required String planId,
-    required String paymentId,
     bool autoRenew = false,
   }) async {
     try {
       final response = await _apiService.post(
-        '/subscriptions',
-        data: {
-          'plan_id': planId,
-          'payment_id': paymentId,
-          'auto_renew': autoRenew,
-        },
+        '/payments/subscriptions/create/',
+        data: {'plan_id': planId, 'auto_renew': autoRenew},
       );
-      final data = response.data as Map<String, dynamic>;
-      return SubscriptionModel.fromJson(
-          data['subscription'] as Map<String, dynamic>);
+      return SubscriptionModel.fromJson(_payload(response));
     } on DioException catch (e) {
       throw handleException(e.error);
     }
   }
 
-  Future<SubscriptionModel> getCurrentSubscription() async {
+  Future<List<SubscriptionModel>> getSubscriptions() async {
     try {
-      final response = await _apiService.get('/subscriptions/current');
-      final data = response.data as Map<String, dynamic>;
-      return SubscriptionModel.fromJson(
-          data['subscription'] as Map<String, dynamic>);
+      final response = await _apiService.get('payments/subscriptions/');
+      return _results(response).map(SubscriptionModel.fromJson).toList();
     } on DioException catch (e) {
       throw handleException(e.error);
     }
+  }
+
+  /// The most relevant subscription: active, then pending, then most recent.
+  Future<SubscriptionModel?> getCurrentSubscription() async {
+    final subscriptions = await getSubscriptions();
+    for (final status in const ['active', 'pending']) {
+      final match = subscriptions
+          .where((s) => s.status == status)
+          .toList();
+      if (match.isNotEmpty) return match.first;
+    }
+    return subscriptions.isEmpty ? null : subscriptions.first;
   }
 
   Future<void> cancelSubscription(String id) async {
     try {
-      await _apiService.put('/subscriptions/$id/cancel');
-    } on DioException catch (e) {
-      throw handleException(e.error);
-    }
-  }
-
-  Future<void> enableAutoRenew(String id) async {
-    try {
-      await _apiService.put(
-        '/subscriptions/$id/auto-renew',
-        data: {'auto_renew': true},
-      );
-    } on DioException catch (e) {
-      throw handleException(e.error);
-    }
-  }
-
-  Future<void> disableAutoRenew(String id) async {
-    try {
-      await _apiService.put(
-        '/subscriptions/$id/auto-renew',
-        data: {'auto_renew': false},
-      );
+      await _apiService.post('payments/subscriptions/$id/cancel/');
     } on DioException catch (e) {
       throw handleException(e.error);
     }

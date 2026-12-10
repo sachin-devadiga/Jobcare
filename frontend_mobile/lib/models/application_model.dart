@@ -184,30 +184,16 @@ class ApplicationModel {
       rejectionReason: json['rejection_reason'] as String?,
       notes: json['notes'] as String?,
       isReviewed: json['is_reviewed'] as bool?,
-      appliedAt: DateTime.parse(json['applied_at'] as String),
-      reviewedAt: json['reviewed_at'] != null
-          ? DateTime.parse(json['reviewed_at'] as String)
-          : null,
-      shortlistedAt: json['shortlisted_at'] != null
-          ? DateTime.parse(json['shortlisted_at'] as String)
-          : null,
-      interviewedAt: json['interviewed_at'] != null
-          ? DateTime.parse(json['interviewed_at'] as String)
-          : null,
-      offeredAt: json['offered_at'] != null
-          ? DateTime.parse(json['offered_at'] as String)
-          : null,
-      hiredAt: json['hired_at'] != null
-          ? DateTime.parse(json['hired_at'] as String)
-          : null,
-      rejectedAt: json['rejected_at'] != null
-          ? DateTime.parse(json['rejected_at'] as String)
-          : null,
-      withdrawnAt: json['withdrawn_at'] != null
-          ? DateTime.parse(json['withdrawn_at'] as String)
-          : null,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      appliedAt: DateTime.tryParse(json['applied_at']?.toString() ?? '') ?? DateTime.now(),
+      reviewedAt: DateTime.tryParse(json['reviewed_at']?.toString() ?? ''),
+      shortlistedAt: DateTime.tryParse(json['shortlisted_at']?.toString() ?? ''),
+      interviewedAt: DateTime.tryParse(json['interviewed_at']?.toString() ?? ''),
+      offeredAt: DateTime.tryParse(json['offered_at']?.toString() ?? ''),
+      hiredAt: DateTime.tryParse(json['hired_at']?.toString() ?? ''),
+      rejectedAt: DateTime.tryParse(json['rejected_at']?.toString() ?? ''),
+      withdrawnAt: DateTime.tryParse(json['withdrawn_at']?.toString() ?? ''),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
       job: json['job'] != null
           ? JobModel.fromJson(json['job'] as Map<String, dynamic>)
           : null,

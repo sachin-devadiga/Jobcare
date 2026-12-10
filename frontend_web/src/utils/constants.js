@@ -1,57 +1,31 @@
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'JobCare Voice';
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'JobCare';
 
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
+// Real backend roles (authentication.User.Role)
 export const ROLES = {
+  EMPLOYEE: 'employee',
   EMPLOYER: 'employer',
-  JOB_SEEKER: 'job_seeker',
   ADMIN: 'admin',
 };
 
+// Real backend statuses (jobs.Job.Status)
 export const JOB_STATUS = {
   DRAFT: 'draft',
-  PUBLISHED: 'published',
+  ACTIVE: 'active',
+  PAUSED: 'paused',
   CLOSED: 'closed',
   FILLED: 'filled',
-  ARCHIVED: 'archived',
 };
 
-export const APPLICATION_STATUS = {
-  NEW: 'new',
-  REVIEWING: 'reviewing',
-  SHORTLISTED: 'shortlisted',
-  INTERVIEW_SCHEDULED: 'interview_scheduled',
-  INTERVIEWED: 'interviewed',
-  OFFERED: 'offered',
-  HIRED: 'hired',
-  REJECTED: 'rejected',
-  WITHDRAWN: 'withdrawn',
-};
-
-export const APPLICATION_PIPELINE_STAGES = [
-  { key: 'new', label: 'New', color: '#3B82F6' },
-  { key: 'shortlisted', label: 'Shortlisted', color: '#22C55E' },
-  { key: 'interview_scheduled', label: 'Interview', color: '#F59E0B' },
-  { key: 'interviewed', label: 'Interviewed', color: '#8B5CF6' },
-  { key: 'offered', label: 'Offered', color: '#14B8A6' },
-  { key: 'hired', label: 'Hired', color: '#059669' },
-  { key: 'rejected', label: 'Rejected', color: '#EF4444' },
-];
-
-export const INTERVIEW_TYPES = {
-  PHONE: 'phone',
-  VIDEO: 'video',
-  IN_PERSON: 'in_person',
-  VOICE: 'voice',
-};
-
-export const SUBSCRIPTION_PLANS = {
-  FREE: 'free',
-  BASIC: 'basic',
-  PROFESSIONAL: 'professional',
-  ENTERPRISE: 'enterprise',
+export const JOB_STATUS_ACTIONS = {
+  draft: { label: 'Publish', next: 'active', color: 'primary' },
+  active: { label: 'Pause', next: 'paused', color: 'warning' },
+  paused: { label: 'Resume', next: 'active', color: 'primary' },
+  closed: null,
+  filled: null,
 };
 
 export const JOB_TYPES = {
@@ -59,8 +33,69 @@ export const JOB_TYPES = {
   PART_TIME: 'part_time',
   CONTRACT: 'contract',
   INTERNSHIP: 'internship',
-  FREELANCE: 'freelance',
   REMOTE: 'remote',
+};
+
+export const SHIFTS = {
+  DAY: 'day',
+  NIGHT: 'night',
+  FLEXIBLE: 'flexible',
+};
+
+export const URGENCY = {
+  HIGH: 'high',
+  MEDIUM: 'medium',
+  LOW: 'low',
+};
+
+// Real backend statuses (applications.Application.Status)
+export const APPLICATION_STATUS = {
+  APPLIED: 'applied',
+  UNDER_REVIEW: 'under_review',
+  SHORTLISTED: 'shortlisted',
+  INTERVIEW_SCHEDULED: 'interview_scheduled',
+  SELECTED: 'selected',
+  OFFERED: 'offered',
+  HIRED: 'hired',
+  REJECTED: 'rejected',
+  WITHDRAWN: 'withdrawn',
+};
+
+export const APPLICATION_PIPELINE_STAGES = [
+  { key: 'applied', label: 'New', color: '#2563EB' },
+  { key: 'under_review', label: 'Reviewed', color: '#7A94B5' },
+  { key: 'shortlisted', label: 'Shortlisted', color: '#C2932F' },
+  { key: 'interview_scheduled', label: 'Interview', color: '#F59E0B' },
+  { key: 'selected', label: 'Selected', color: '#14B8A6' },
+  { key: 'offered', label: 'Offered', color: '#2A4D7E' },
+  { key: 'hired', label: 'Hired', color: '#1E7A46' },
+];
+
+export const TERMINAL_STATUSES = ['rejected', 'withdrawn', 'hired'];
+
+export const INTERVIEW_TYPES = {
+  IN_PERSON: 'in_person',
+  CALL: 'call',
+  VIDEO: 'video',
+};
+
+export const AVAILABILITY = {
+  IMMEDIATE: 'immediate',
+  NOTICE_PERIOD: 'notice_period',
+  NOT_AVAILABLE: 'not_available',
+};
+
+export const DISCOVERY_AVAILABILITY_LABELS = {
+  immediate: 'Available immediately',
+  notice_period: 'On notice period',
+  not_available: 'Not available',
+};
+
+export const SUBSCRIPTION_PLANS = {
+  FREE: 'free',
+  BASIC: 'basic',
+  PROFESSIONAL: 'professional',
+  ENTERPRISE: 'enterprise',
 };
 
 export const EXPERIENCE_LEVELS = {
@@ -71,11 +106,14 @@ export const EXPERIENCE_LEVELS = {
   EXECUTIVE: 'executive',
 };
 
+export const SALARY_TYPES = {
+  MONTHLY: 'monthly',
+  YEARLY: 'yearly',
+  HOURLY: 'hourly',
+};
+
 export const CURRENCIES = {
-  USD: 'USD',
   INR: 'INR',
-  EUR: 'EUR',
-  GBP: 'GBP',
 };
 
 export const PAYMENT_INTERVALS = {
@@ -102,26 +140,26 @@ export const PAGINATION = {
 };
 
 export const CHART_COLORS = [
-  '#6366F1',
-  '#8B5CF6',
-  '#EC4899',
-  '#F43F5E',
+  '#13294B',
+  '#C2932F',
+  '#2A4D7E',
+  '#D4A944',
   '#F97316',
   '#EAB308',
-  '#22C55E',
+  '#1E7A46',
   '#14B8A6',
-  '#06B6D4',
-  '#3B82F6',
+  '#1E6FA8',
+  '#7A94B5',
 ];
 
 export const CHART_COLOR_MAP = {
-  primary: '#6366F1',
-  secondary: '#8B5CF6',
+  primary: '#13294B',
+  secondary: '#C2932F',
   success: '#22C55E',
   warning: '#F59E0B',
   danger: '#EF4444',
   info: '#06B6D4',
-  pink: '#EC4899',
+  pink: '#C2932F',
   orange: '#F97316',
   teal: '#14B8A6',
   blue: '#3B82F6',
@@ -132,22 +170,24 @@ export const STATS_COLOR_VARIANTS = {
   warning: { bg: '#FFFBEB', text: '#D97706', icon: '#F59E0B' },
   danger: { bg: '#FEF2F2', text: '#DC2626', icon: '#EF4444' },
   info: { bg: '#EFF6FF', text: '#2563EB', icon: '#3B82F6' },
-  primary: { bg: '#EEF2FF', text: '#4F46E5', icon: '#6366F1' },
+  primary: { bg: '#EEF2FF', text: '#0F2240', icon: '#13294B' },
 };
 
 export const STATUS_COLORS = {
+  // Job status (jobs.Job.Status)
   draft: { bg: '#F3F4F6', text: '#6B7280', label: 'Draft' },
-  published: { bg: '#ECFDF5', text: '#059669', label: 'Published' },
-  closed: { bg: '#FEF3C7', text: '#D97706', label: 'Closed' },
+  active: { bg: '#ECFDF5', text: '#059669', label: 'Active' },
+  paused: { bg: '#FEF3C7', text: '#D97706', label: 'Paused' },
+  closed: { bg: '#FEF2F2', text: '#DC2626', label: 'Closed' },
   filled: { bg: '#EFF6FF', text: '#2563EB', label: 'Filled' },
-  archived: { bg: '#F3F4F6', text: '#9CA3AF', label: 'Archived' },
-  new: { bg: '#EFF6FF', text: '#2563EB', label: 'New' },
-  reviewing: { bg: '#FEF3C7', text: '#D97706', label: 'Reviewing' },
-  shortlisted: { bg: '#ECFDF5', text: '#059669', label: 'Shortlisted' },
+  // Application status (applications.Application.Status)
+  applied: { bg: '#EFF6FF', text: '#2563EB', label: 'New' },
+  under_review: { bg: '#EEF2FF', text: '#3B5BA9', label: 'Reviewed' },
+  shortlisted: { bg: '#FBF6EA', text: '#A07C1F', label: 'Shortlisted' },
   interview_scheduled: { bg: '#F0FDF4', text: '#16A34A', label: 'Interview Scheduled' },
-  interviewed: { bg: '#FDF4FF', text: '#C026D3', label: 'Interviewed' },
+  selected: { bg: '#F0FDFA', text: '#0D9488', label: 'Selected' },
   offered: { bg: '#ECFDF5', text: '#059669', label: 'Offered' },
-  hired: { bg: '#EFF6FF', text: '#2563EB', label: 'Hired' },
+  hired: { bg: '#1E7A46', text: '#FFFFFF', label: 'Hired' },
   rejected: { bg: '#FEF2F2', text: '#DC2626', label: 'Rejected' },
   withdrawn: { bg: '#F3F4F6', text: '#6B7280', label: 'Withdrawn' },
 };

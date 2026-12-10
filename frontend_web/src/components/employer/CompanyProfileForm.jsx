@@ -1,261 +1,214 @@
 'use client';
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import {
-  Box,
-  TextField,
-  Button,
-  Grid,
-  Typography,
-  Paper,
-  MenuItem,
-  IconButton,
-  Avatar,
-  InputAdornment,
-  CircularProgress,
+  Box, TextField, Button, Grid, Typography, Paper, MenuItem, IconButton,
+  Avatar, InputAdornment, CircularProgress, Chip, Alert,
 } from '@mui/material';
-import { useDropzone } from 'react-dropzone';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
+import VerifiedIcon from '@mui/icons-material/Verified';
+import HourglassTopIcon from '@mui/icons-material/HourglassTop';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { companyProfileSchema } from '@/utils/validators';
 
+// Matches companies.Company.Industry/Size choices
 const industries = [
-  'Technology', 'Healthcare', 'Finance', 'Education', 'Manufacturing',
-  'Retail', 'Real Estate', 'Consulting', 'Media', 'Transportation',
-  'Energy', 'Hospitality', 'Other',
+  { value: 'technology', label: 'Technology' },
+  { value: 'healthcare', label: 'Healthcare' },
+  { value: 'finance', label: 'Finance' },
+  { value: 'education', label: 'Education' },
+  { value: 'manufacturing', label: 'Manufacturing' },
+  { value: 'retail', label: 'Retail' },
+  { value: 'construction', label: 'Construction' },
+  { value: 'hospitality', label: 'Hospitality' },
+  { value: 'transportation', label: 'Transportation' },
+  { value: 'media', label: 'Media' },
+  { value: 'agriculture', label: 'Agriculture' },
+  { value: 'energy', label: 'Energy' },
+  { value: 'other', label: 'Other' },
 ];
 
 const companySizes = [
-  '1-10', '11-50', '51-200', '201-500', '501-1000', '1001-5000', '5000+',
+  { value: '1-10', label: '1-10 employees' },
+  { value: '11-50', label: '11-50 employees' },
+  { value: '51-200', label: '51-200 employees' },
+  { value: '201-1000', label: '201-1000 employees' },
+  { value: '1000+', label: '1000+ employees' },
 ];
 
+/**
+ * Company branding form — PATCH /companies/mine/ with multipart support for
+ * logo and banner. Verification status is read-only (set by administrators).
+ */
 export default function CompanyProfileForm({ profile, onSubmit, loading = false }) {
+  const [logoFile, setLogoFile] = useState(null);
+  const [bannerFile, setBannerFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState(profile?.logo || '');
-  const [bannerPreview, setBannerPreview] = useState(profile?.banner || '');
+  const [bannerPreview, setBannerPreview] = useState(profile?.banner_image || '');
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-    setValue,
   } = useForm({
     resolver: yupResolver(companyProfileSchema),
     defaultValues: {
-      companyName: profile?.companyName || '',
-      companyEmail: profile?.companyEmail || '',
-      phone: profile?.phone || '',
+      companyName: profile?.name || '',
+      companyEmail: profile?.contact_email || '',
+      phone: profile?.contact_phone || '',
       website: profile?.website || '',
       industry: profile?.industry || '',
-      companySize: profile?.companySize || '',
-      foundedYear: profile?.foundedYear || '',
+      companySize: profile?.company_size || '',
+      foundedYear: profile?.founded_year || '',
       description: profile?.description || '',
-      mission: profile?.mission || '',
-      vision: profile?.vision || '',
-      address: profile?.address || '',
-      city: profile?.city || '',
-      state: profile?.state || '',
-      country: profile?.country || '',
-      postalCode: profile?.postalCode || '',
-      socialLinks: {
-        linkedin: profile?.socialLinks?.linkedin || '',
-        twitter: profile?.socialLinks?.twitter || '',
-        facebook: profile?.socialLinks?.facebook || '',
-        instagram: profile?.socialLinks?.instagram || '',
-      },
+      headquarters: profile?.headquarters || '',
     },
   });
 
-  const onLogoDrop = useCallback((files) => {
-    if (files[0]) {
-      const reader = new FileReader();
-      reader.onload = (e) => setLogoPreview(e.target.result);
-      reader.readAsDataURL(files[0]);
-      setValue('logo', files[0]);
-    }
-  }, [setValue]);
-
-  const onBannerDrop = useCallback((files) => {
-    if (files[0]) {
-      const reader = new FileReader();
-      reader.onload = (e) => setBannerPreview(e.target.result);
-      reader.readAsDataURL(files[0]);
-      setValue('banner', files[0]);
-    }
-  }, [setValue]);
-
-  const { getRootProps: getLogoRoot, getInputProps: getLogoInput } = useDropzone({
-    onDrop: onLogoDrop,
-    accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.svg'] },
-    maxFiles: 1,
-  });
-
-  const { getRootProps: getBannerRoot, getInputProps: getBannerInput } = useDropzone({
-    onDrop: onBannerDrop,
-    accept: { 'image/*': ['.png', '.jpg', '.jpeg'] },
-    maxFiles: 1,
-  });
-
-  const handleFormSubmit = (data) => {
-    onSubmit(data);
+  const onLogoPick = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLogoFile(file);
+    setLogoPreview(URL.createObjectURL(file));
   };
 
+  const onBannerPick = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBannerFile(file);
+    setBannerPreview(URL.createObjectURL(file));
+  };
+
+  const submit = (data) => {
+    const fd = new FormData();
+    fd.append('name', data.companyName || '');
+    if (data.companyEmail) fd.append('contact_email', data.companyEmail);
+    if (data.phone) fd.append('contact_phone', data.phone);
+    if (data.website) fd.append('website', data.website);
+    if (data.industry) fd.append('industry', data.industry);
+    if (data.companySize) fd.append('company_size', data.companySize);
+    if (data.foundedYear) fd.append('founded_year', String(data.foundedYear));
+    if (data.description) fd.append('description', data.description);
+    if (data.headquarters) fd.append('headquarters', data.headquarters);
+    if (logoFile) fd.append('logo', logoFile);
+    if (bannerFile) fd.append('banner_image', bannerFile);
+    onSubmit(fd);
+  };
+
+  const verified = profile?.verification_status === 'verified';
+
   return (
-    <Box component="form" onSubmit={handleSubmit(handleFormSubmit)}>
-      <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
-        <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>Company Logo & Banner</Typography>
-        <Grid container spacing={3}>
-          <Grid item xs={12} sm={6}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Company Logo</Typography>
+    <Box component="form" onSubmit={handleSubmit(submit)} noValidate>
+      {/* Banner */}
+      <Paper sx={{ borderRadius: 3, overflow: 'hidden', mb: 3 }}>
+        <Box sx={{ position: 'relative', height: 160, bgcolor: '#13294B' }}>
+          {bannerPreview && (
             <Box
-              {...getLogoRoot()}
-              sx={{
-                width: 120,
-                height: 120,
-                borderRadius: 3,
-                border: '2px dashed',
-                borderColor: 'divider',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                overflow: 'hidden',
-                bgcolor: 'action.hover',
-                transition: 'all 0.2s',
-                '&:hover': { borderColor: 'primary.main', bgcolor: 'primary.main' + '08' },
-              }}
+              component="img" src={bannerPreview} alt="banner"
+              sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+          )}
+          <IconButton
+            component="label"
+            sx={{
+              position: 'absolute', bottom: 12, right: 12, bgcolor: 'rgba(255,255,255,0.92)',
+              '&:hover': { bgcolor: '#fff' },
+            }}
+          >
+            <PhotoCameraIcon fontSize="small" />
+            <input type="file" hidden accept="image/*" onChange={onBannerPick} />
+          </IconButton>
+        </Box>
+        <Box sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ position: 'relative', mt: -6 }}>
+            <Avatar
+              src={logoPreview || undefined}
+              sx={{ width: 88, height: 88, bgcolor: '#D4A944', fontSize: '1.6rem', fontWeight: 800, border: '4px solid #fff' }}
             >
-              <input {...getLogoInput()} />
-              {logoPreview ? (
-                <Avatar src={logoPreview} sx={{ width: '100%', height: '100%', borderRadius: 2 }} />
+              {(profile?.name || 'C').slice(0, 1).toUpperCase()}
+            </Avatar>
+            <IconButton
+              component="label"
+              size="small"
+              sx={{ position: 'absolute', right: -6, bottom: -6, bgcolor: '#13294B', color: '#fff', '&:hover': { bgcolor: '#1E3A6E' } }}
+            >
+              <PhotoCameraIcon sx={{ fontSize: 15 }} />
+              <input type="file" hidden accept="image/*" onChange={onLogoPick} />
+            </IconButton>
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 200 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="h5" sx={{ fontWeight: 800 }}>{profile?.name || 'Your company'}</Typography>
+              {verified ? (
+                <Chip size="small" icon={<VerifiedIcon sx={{ fontSize: '15px !important', color: '#1E7A46' }} />} label="Verified" sx={{ bgcolor: '#ECFDF5', color: '#1E7A46', fontWeight: 700 }} />
               ) : (
-                <PhotoCameraIcon sx={{ color: 'text.disabled', fontSize: 32 }} />
+                <Chip size="small" icon={<HourglassTopIcon sx={{ fontSize: '15px !important' }} />} label="Verification pending" sx={{ bgcolor: '#FEF3C7', color: '#B45309', fontWeight: 600 }} />
               )}
             </Box>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Banner Image</Typography>
-            <Box
-              {...getBannerRoot()}
-              sx={{
-                width: '100%',
-                height: 120,
-                borderRadius: 3,
-                border: '2px dashed',
-                borderColor: 'divider',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                overflow: 'hidden',
-                bgcolor: 'action.hover',
-                transition: 'all 0.2s',
-                '&:hover': { borderColor: 'primary.main' },
-              }}
-            >
-              <input {...getBannerInput()} />
-              {bannerPreview ? (
-                <Box
-                  component="img"
-                  src={bannerPreview}
-                  sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : (
-                <PhotoCameraIcon sx={{ color: 'text.disabled', fontSize: 32 }} />
-              )}
-            </Box>
-          </Grid>
-        </Grid>
+            <Typography variant="body2" color="text.secondary">
+              {[profile?.industry, profile?.headquarters].filter(Boolean).join(' · ') || 'Add your industry and head office below'}
+            </Typography>
+          </Box>
+        </Box>
       </Paper>
 
-      <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
-        <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>Basic Information</Typography>
-        <Grid container spacing={2.5}>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="Company Name" {...register('companyName')} error={!!errors.companyName} helperText={errors.companyName?.message} />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="Company Email" {...register('companyEmail')} error={!!errors.companyEmail} helperText={errors.companyEmail?.message} />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="Phone" {...register('phone')} error={!!errors.phone} helperText={errors.phone?.message} />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="Website" {...register('website')} error={!!errors.website} helperText={errors.website?.message} />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth select label="Industry" {...register('industry')} error={!!errors.industry}>
-              {industries.map((ind) => (<MenuItem key={ind} value={ind}>{ind}</MenuItem>))}
-            </TextField>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth select label="Company Size" {...register('companySize')} error={!!errors.companySize}>
-              {companySizes.map((size) => (<MenuItem key={size} value={size}>{size} employees</MenuItem>))}
-            </TextField>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="Founded Year" type="number" {...register('foundedYear')} error={!!errors.foundedYear} helperText={errors.foundedYear?.message} />
-          </Grid>
-        </Grid>
-      </Paper>
+      {profile?.verification_status === 'pending' && (
+        <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
+          Verified companies get higher candidate trust. Ensure your company details are accurate —
+          an administrator reviews the verification.
+        </Alert>
+      )}
 
       <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
-        <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>About</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 700, mb: 2.5 }}>Company details</Typography>
         <Grid container spacing={2.5}>
-          <Grid item xs={12}>
-            <TextField fullWidth multiline rows={4} label="Company Description" {...register('description')} error={!!errors.description} helperText={errors.description?.message} />
+          <Grid item xs={12} sm={6}>
+            <TextField fullWidth label="Company name *" {...register('companyName')} error={!!errors.companyName} helperText={errors.companyName?.message} />
           </Grid>
           <Grid item xs={12} sm={6}>
-            <TextField fullWidth multiline rows={3} label="Mission" {...register('mission')} />
+            <TextField fullWidth label="Website" placeholder="https://company.in" {...register('website')} error={!!errors.website} helperText={errors.website?.message} />
           </Grid>
           <Grid item xs={12} sm={6}>
-            <TextField fullWidth multiline rows={3} label="Vision" {...register('vision')} />
+            <TextField fullWidth label="Contact email" {...register('companyEmail')} error={!!errors.companyEmail} helperText={errors.companyEmail?.message} />
           </Grid>
-        </Grid>
-      </Paper>
-
-      <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
-        <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>Address</Typography>
-        <Grid container spacing={2.5}>
-          <Grid item xs={12}>
-            <TextField fullWidth label="Address" {...register('address')} />
+          <Grid item xs={12} sm={6}>
+            <TextField fullWidth label="Contact phone" {...register('phone')} />
           </Grid>
           <Grid item xs={12} sm={4}>
-            <TextField fullWidth label="City" {...register('city')} />
+            <TextField fullWidth select label="Industry" {...register('industry')} defaultValue="">
+              <MenuItem value="">Select industry</MenuItem>
+              {industries.map((i) => <MenuItem key={i.value} value={i.value}>{i.label}</MenuItem>)}
+            </TextField>
           </Grid>
           <Grid item xs={12} sm={4}>
-            <TextField fullWidth label="State" {...register('state')} />
+            <TextField fullWidth select label="Company size" {...register('companySize')} defaultValue="">
+              <MenuItem value="">Select size</MenuItem>
+              {companySizes.map((s) => <MenuItem key={s.value} value={s.value}>{s.label}</MenuItem>)}
+            </TextField>
           </Grid>
-          <Grid item xs={12} sm={2}>
-            <TextField fullWidth label="Postal Code" {...register('postalCode')} />
+          <Grid item xs={12} sm={4}>
+            <TextField fullWidth label="Founded year" type="number" {...register('foundedYear')} />
           </Grid>
-          <Grid item xs={12} sm={2}>
-            <TextField fullWidth label="Country" {...register('country')} />
+          <Grid item xs={12}>
+            <TextField fullWidth label="Head office" placeholder="e.g. Bengaluru, Karnataka" {...register('headquarters')} />
           </Grid>
-        </Grid>
-      </Paper>
-
-      <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
-        <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>Social Links</Typography>
-        <Grid container spacing={2.5}>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="LinkedIn" {...register('socialLinks.linkedin')} error={!!errors.socialLinks?.linkedin} />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="Twitter" {...register('socialLinks.twitter')} error={!!errors.socialLinks?.twitter} />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="Facebook" {...register('socialLinks.facebook')} error={!!errors.socialLinks?.facebook} />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField fullWidth label="Instagram" {...register('socialLinks.instagram')} error={!!errors.socialLinks?.instagram} />
+          <Grid item xs={12}>
+            <TextField
+              fullWidth multiline rows={4} label="About the company"
+              {...register('description')} error={!!errors.description} helperText={errors.description?.message}
+              placeholder="What does your company do? Why should candidates join?"
+            />
           </Grid>
         </Grid>
       </Paper>
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
-        <Button variant="outlined" type="button" sx={{ minWidth: 140 }}>Cancel</Button>
-        <Button variant="contained" type="submit" disabled={loading} sx={{ minWidth: 180 }}>
-          {loading ? <CircularProgress size={20} sx={{ color: '#fff' }} /> : 'Save Changes'}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Button
+          variant="contained" type="submit" disabled={loading}
+          startIcon={loading ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : null}
+          sx={{ minWidth: 180, borderRadius: 3 }}
+        >
+          Save Company Profile
         </Button>
       </Box>
     </Box>

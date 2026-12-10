@@ -25,6 +25,7 @@ class ApiService {
     );
 
     _dio.interceptors.addAll([
+      _TrailingSlashInterceptor(),
       _AuthInterceptor(_dio, _storageService),
       _LoggingInterceptor(),
       _ErrorInterceptor(),
@@ -149,6 +150,28 @@ class ApiService {
       onReceiveProgress: onReceiveProgress,
       cancelToken: cancelToken ?? this.cancelToken,
     );
+  }
+}
+
+class _TrailingSlashInterceptor extends Interceptor {
+  /// Django serves routes with a trailing slash; a missing slash makes GETs
+  /// survive only via a 301 redirect while POST/PUT would fail outright.
+  @override
+  void onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) {
+    final path = options.path;
+    final queryIndex = path.indexOf('?');
+    final endsWithSlash = queryIndex >= 0
+        ? path.substring(0, queryIndex).endsWith('/')
+        : path.endsWith('/');
+    if (!endsWithSlash) {
+      options.path = queryIndex >= 0
+          ? path.replaceRange(queryIndex, queryIndex, '/')
+          : '$path/';
+    }
+    handler.next(options);
   }
 }
 
@@ -289,10 +312,18 @@ class _ErrorInterceptor extends Interceptor {
         );
         break;
       case DioExceptionType.connectionError:
+        final detail = err.message ?? err.error?.toString() ?? '';
+        final isBackendDown = detail.contains('Connection refused') ||
+            detail.contains('Failed host lookup') ||
+            detail.contains('Software caused connection abort');
         handler.reject(
           DioException(
             requestOptions: err.requestOptions,
-            error: const NetworkException(),
+            error: NetworkException(
+              message: isBackendDown
+                  ? ErrorMessages.backendOffline
+                  : ErrorMessages.networkError,
+            ),
             type: err.type,
           ),
         );

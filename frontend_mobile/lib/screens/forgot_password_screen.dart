@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/providers.dart';
 import '../theme/app_colors.dart';
+import '../core/error.dart';
 import '../core/utils.dart';
 import '../core/localization.dart';
 
@@ -50,6 +51,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     });
   }
 
+  Future<void> _resendCode() async {
+    if (_emailController.text.trim().isEmpty) return;
+    await _handleStep0();
+  }
+
   Future<void> _handleStep0() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
@@ -59,13 +65,21 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         setState(() { _step = 1; _isLoading = false; });
         _startResendTimer();
       }
-    } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e is Failure ? e.message : 'Failed to send reset code'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
-
   Future<void> _handleStep1() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
     try {
       await ref.read(authProvider.notifier).resetPassword(
@@ -74,11 +88,21 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             password: _passwordController.text,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Success!'), backgroundColor: AppColors.success));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Success!'), backgroundColor: AppColors.success),
+        );
         context.pop();
       }
-    } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e is Failure ? e.message : 'Password reset failed'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
 
@@ -125,6 +149,21 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   obscureText: _obscurePassword,
                   decoration: _inputDecoration('Enter new password'),
                   validator: Validators.password,
+                ),
+                const SizedBox(height: 20),
+                Center(
+                  child: _canResend
+                      ? TextButton(
+                          onPressed: _resendCode,
+                          child: Text(AppStrings.get('resend_otp', lang),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary)),
+                        )
+                      : Text(
+                          '${AppStrings.get('resend_in', lang)} $_resendTimer s',
+                          style: const TextStyle(color: Colors.grey),
+                        ),
                 ),
               ],
               const SizedBox(height: 40),

@@ -42,6 +42,10 @@ class AuthRepository {
     return await _authService.verifyOtp(phone: phone, otp: otp, name: name);
   }
 
+  Future<void> updateProfileName(String name) async {
+    await _authService.updateProfileName(name);
+  }
+
   Future<UserModel> getCurrentUser() async {
     return await _authService.getCurrentUser();
   }

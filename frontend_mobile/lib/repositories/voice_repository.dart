@@ -1,4 +1,5 @@
 import '../services/voice_service.dart';
+import '../models/voice_search_result.dart';
 import '../services/api_service.dart';
 import '../models/voice_session_model.dart';
 
@@ -62,7 +63,7 @@ class VoiceRepository {
     );
   }
 
-  Future<String> voiceSearch({
+  Future<VoiceSearchResult> voiceSearch({
     required String query,
     String language = 'hi',
   }) async {

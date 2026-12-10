@@ -5,9 +5,10 @@ from django.core.cache import cache
 from django.test import override_settings
 from rest_framework import status
 
-from authentication.exotel_sms_service import (
-    ExotelSMSNotConfiguredError,
-    ExotelSMSUnavailableError,
+from authentication.diotp_service import (
+    DiOTPInvalidCodeError,
+    DiOTPNotConfiguredError,
+    DiOTPUnavailableError,
 )
 
 User = get_user_model()
@@ -256,7 +257,7 @@ class TestFirebasePhoneAuthentication:
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
 
-class TestExotelPhoneOTP:
+class TestDiOTPPhoneOTP:
     @pytest.fixture(autouse=True)
     def _clean_phone_otp_cache(self):
         cache.clear()
@@ -266,61 +267,51 @@ class TestExotelPhoneOTP:
     def _send(self, api_client, phone='+919876543222'):
         return api_client.post(PHONE_SEND_OTP_URL, {'phone': phone}, format='json')
 
-    @patch('authentication.views.send_sms')
-    def test_send_otp_success(self, mock_send_sms, api_client):
-        mock_send_sms.return_value = {'success': True, 'sid': 'sms_sid_value'}
+    @patch('authentication.views.diotp_send_otp', return_value='request-1')
+    def test_send_otp_success(self, mock_diotp, api_client):
         response = self._send(api_client)
         assert response.status_code == status.HTTP_200_OK
         assert response.data['success'] is True
-        mock_send_sms.assert_called_once()
-        phone, message = mock_send_sms.call_args.args
-        assert phone == '+919876543222'
-        assert 'verification code' in message
+        assert response.data['channel'] == 'sms'
+        mock_diotp.assert_called_once_with('+919876543222', purpose='login')
+        assert cache.get('diotp_request:+919876543222') == 'request-1'
 
-    @patch('authentication.views.send_sms')
-    def test_resend_otp(self, mock_send_sms, api_client):
-        mock_send_sms.return_value = {'success': True, 'sid': 'sms-sid-1'}
+    @patch('authentication.views.diotp_send_otp', return_value='request-1')
+    def test_resend_otp(self, mock_diotp, api_client):
         response = api_client.post(PHONE_OTP_RESEND_URL, {'phone': '+919876543222'}, format='json')
         assert response.status_code == status.HTTP_200_OK
         assert response.data['success'] is True
-        mock_send_sms.assert_called_once()
+        mock_diotp.assert_called_once()
 
-    @patch('authentication.views.send_sms')
-    def test_send_otp_rate_limited(self, mock_send_sms, api_client):
-        mock_send_sms.return_value = {'success': True, 'sid': 'sms-sid-1'}
+    @patch('authentication.views.diotp_send_otp', return_value='request-1')
+    def test_send_otp_rate_limited(self, mock_diotp, api_client):
         for _ in range(3):
             assert self._send(api_client).status_code == status.HTTP_200_OK
         response = self._send(api_client)
         assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+        assert mock_diotp.call_count == 3
 
     def test_send_otp_invalid_phone(self, api_client):
         response = self._send(api_client, phone='123')
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
-    @patch('authentication.views.send_sms')
-    def test_send_otp_unavailable_clears_code(self, mock_send_sms, api_client):
-        mock_send_sms.side_effect = ExotelSMSUnavailableError('Exotel down')
+    @patch('authentication.views.diotp_send_otp',
+           side_effect=DiOTPUnavailableError('DiOTP down'))
+    def test_send_otp_unavailable_does_not_store_request(self, mock_diotp, api_client):
         response = self._send(api_client)
         assert response.status_code == status.HTTP_502_BAD_GATEWAY
-        assert cache.get('phone_otp:+919876543222') is None
+        assert cache.get('diotp_request:+919876543222') is None
 
-    def test_send_otp_dev_mode_without_credentials_logs_only(self, api_client):
-        with patch('authentication.views.settings.DEBUG', True), \
-             patch('authentication.views.send_sms',
-                   side_effect=ExotelSMSNotConfiguredError('Exotel SMS is not configured')):
-            response = self._send(api_client)
-        assert response.status_code == status.HTTP_200_OK
-        assert cache.get('phone_otp:+919876543222') is not None
-
-    @patch('authentication.views.send_sms', side_effect=ExotelSMSNotConfiguredError('not configured'))
-    def test_send_otp_fails_closed_in_production(self, mock_send_sms, api_client):
-        with patch('authentication.views.settings.DEBUG', False):
-            response = self._send(api_client)
+    @patch('authentication.views.diotp_send_otp',
+           side_effect=DiOTPNotConfiguredError('not configured'))
+    def test_send_otp_fails_closed_without_api_key(self, mock_diotp, api_client):
+        response = self._send(api_client)
         assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
-        assert cache.get('phone_otp:+919876543222') is None
+        assert cache.get('diotp_request:+919876543222') is None
 
-    def test_verify_otp_creates_new_user(self, api_client):
-        cache.set('phone_otp:+919876543222', '123456', timeout=300)
+    @patch('authentication.views.diotp_verify_otp', return_value=True)
+    def test_verify_otp_creates_new_user(self, mock_verify, api_client):
+        cache.set('diotp_request:+919876543222', 'request-1', timeout=300)
         response = api_client.post(PHONE_VERIFY_URL, {
             'phone': '+919876543222', 'otp': '123456', 'name': 'Phone User', 'role': 'employee',
         }, format='json')
@@ -329,23 +320,28 @@ class TestExotelPhoneOTP:
         assert response.data['data']['user']['phone'] == '+919876543222'
         assert 'access' in response.data['data']
         assert 'refresh' in response.data['data']
+        mock_verify.assert_called_once_with('request-1', '123456')
 
-    def test_verify_otp_existing_user(self, api_client, employee_user):
-        cache.set(f'phone_otp:{employee_user.phone}', '123456', timeout=300)
+    @patch('authentication.views.diotp_verify_otp', return_value=True)
+    def test_verify_otp_existing_user(self, mock_verify, api_client, employee_user):
+        cache.set(f'diotp_request:{employee_user.phone}', 'request-1', timeout=300)
         response = api_client.post(PHONE_VERIFY_URL, {
             'phone': employee_user.phone, 'otp': '123456',
         }, format='json')
         assert response.status_code == status.HTTP_200_OK
         assert response.data['is_new_user'] is False
         assert response.data['data']['user']['email'] == employee_user.email
-        assert cache.get(f'phone_otp:{employee_user.phone}') is None
+        assert cache.get(f'diotp_request:{employee_user.phone}') is None
 
-    def test_verify_otp_invalid_code(self, api_client):
-        cache.set('phone_otp:+919876543222', '654321', timeout=300)
+    @patch('authentication.views.diotp_verify_otp',
+           side_effect=DiOTPInvalidCodeError('Invalid OTP'))
+    def test_verify_otp_invalid_code(self, mock_verify, api_client):
+        cache.set('diotp_request:+919876543222', 'request-1', timeout=300)
         response = api_client.post(PHONE_VERIFY_URL, {
             'phone': '+919876543222', 'otp': '000000',
         }, format='json')
         assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert cache.get('diotp_request:+919876543222') == 'request-1'
 
     def test_verify_otp_expired(self, api_client):
         response = api_client.post(PHONE_VERIFY_URL, {

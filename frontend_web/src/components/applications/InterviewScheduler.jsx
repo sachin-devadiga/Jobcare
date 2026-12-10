@@ -1,21 +1,38 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button,
-  TextField, Grid, MenuItem, Typography, Box, CircularProgress,
+  TextField, Grid, MenuItem, Typography, Box, CircularProgress, Alert,
 } from '@mui/material';
 import { INTERVIEW_TYPES } from '@/utils/constants';
 
-export default function InterviewScheduler({ open, onClose, onSubmit, loading = false }) {
+/**
+ * Schedule / reschedule an interview → POST /applications/{id}/interview/ or
+ * PATCH /applications/{id}/interview/reschedule/. Field names match the real
+ * model: interview_date, interview_time, interview_location, interview_type.
+ */
+export default function InterviewScheduler({
+  open, onClose, onSubmit, loading = false, initial = null, mode = 'schedule',
+}) {
   const [formData, setFormData] = useState({
-    date: '',
-    time: '',
-    type: 'video',
-    duration: 60,
-    notes: '',
-    location: '',
+    interview_date: '',
+    interview_time: '',
+    interview_type: 'call',
+    interview_location: '',
   });
   const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    if (open) {
+      setFormData({
+        interview_date: initial?.interview_date?.slice(0, 10) || '',
+        interview_time: initial?.interview_time || '',
+        interview_type: initial?.interview_type || 'call',
+        interview_location: initial?.interview_location || '',
+      });
+      setErrors({});
+    }
+  }, [open, initial]);
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -24,109 +41,81 @@ export default function InterviewScheduler({ open, onClose, onSubmit, loading = 
 
   const validate = () => {
     const newErrors = {};
-    if (!formData.date) newErrors.date = 'Date is required';
-    if (!formData.time) newErrors.time = 'Time is required';
+    if (!formData.interview_date) newErrors.interview_date = 'Date is required';
+    if (!formData.interview_time) newErrors.interview_time = 'Time is required';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = () => {
     if (!validate()) return;
-    onSubmit({
-      ...formData,
-      dateTime: `${formData.date}T${formData.time}`,
-    });
+    onSubmit(formData);
     onClose();
   };
 
-  const handleClose = () => {
-    if (!loading) onClose();
-  };
+  const isReschedule = mode === 'reschedule';
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={() => !loading && onClose()} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ pb: 1 }}>
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>Schedule Interview</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 700 }}>
+          {isReschedule ? 'Reschedule Interview' : 'Schedule Interview'}
+        </Typography>
       </DialogTitle>
       <DialogContent>
+        {isReschedule && (
+          <Alert severity="info" sx={{ mt: 1, mb: 1 }}>
+            The candidate is notified automatically when the interview changes.
+          </Alert>
+        )}
         <Grid container spacing={2.5} sx={{ mt: 0.5 }}>
           <Grid item xs={12} sm={6}>
             <TextField
-              fullWidth
-              label="Date"
-              type="date"
-              value={formData.date}
-              onChange={(e) => handleChange('date', e.target.value)}
+              fullWidth label="Date" type="date"
+              value={formData.interview_date}
+              onChange={(e) => handleChange('interview_date', e.target.value)}
               InputLabelProps={{ shrink: true }}
-              error={!!errors.date}
-              helperText={errors.date}
+              error={!!errors.interview_date} helperText={errors.interview_date}
             />
           </Grid>
           <Grid item xs={12} sm={6}>
             <TextField
-              fullWidth
-              label="Time"
-              type="time"
-              value={formData.time}
-              onChange={(e) => handleChange('time', e.target.value)}
+              fullWidth label="Time" type="time"
+              value={formData.interview_time}
+              onChange={(e) => handleChange('interview_time', e.target.value)}
               InputLabelProps={{ shrink: true }}
-              error={!!errors.time}
-              helperText={errors.time}
+              error={!!errors.interview_time} helperText={errors.interview_time}
             />
           </Grid>
           <Grid item xs={12} sm={6}>
             <TextField
-              fullWidth
-              select
-              label="Interview Type"
-              value={formData.type}
-              onChange={(e) => handleChange('type', e.target.value)}
+              fullWidth select label="Interview type"
+              value={formData.interview_type}
+              onChange={(e) => handleChange('interview_type', e.target.value)}
             >
               {Object.entries(INTERVIEW_TYPES).map(([key, val]) => (
                 <MenuItem key={key} value={val}>
-                  {val.charAt(0).toUpperCase() + val.slice(1).replace(/_/g, ' ')}
+                  {val.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
                 </MenuItem>
               ))}
             </TextField>
           </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              fullWidth
-              label="Duration (minutes)"
-              type="number"
-              value={formData.duration}
-              onChange={(e) => handleChange('duration', parseInt(e.target.value) || 30)}
-              inputProps={{ min: 15, max: 180, step: 15 }}
-            />
-          </Grid>
-          {formData.type === 'in_person' && (
+          {formData.interview_type === 'in_person' && (
             <Grid item xs={12}>
               <TextField
-                fullWidth
-                label="Location"
-                value={formData.location}
-                onChange={(e) => handleChange('location', e.target.value)}
-                placeholder="Office address or meeting room"
+                fullWidth label="Location"
+                value={formData.interview_location}
+                onChange={(e) => handleChange('interview_location', e.target.value)}
+                placeholder="Office address or meeting point"
               />
             </Grid>
           )}
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              multiline
-              rows={3}
-              label="Notes / Instructions"
-              value={formData.notes}
-              onChange={(e) => handleChange('notes', e.target.value)}
-              placeholder="Add any notes or instructions for the candidate..."
-            />
-          </Grid>
         </Grid>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleClose} disabled={loading}>Cancel</Button>
+        <Button onClick={() => onClose()} disabled={loading}>Cancel</Button>
         <Button variant="contained" onClick={handleSubmit} disabled={loading}>
-          {loading ? <CircularProgress size={20} sx={{ color: '#fff' }} /> : 'Schedule Interview'}
+          {loading ? <CircularProgress size={20} sx={{ color: '#fff' }} /> : isReschedule ? 'Confirm New Time' : 'Schedule Interview'}
         </Button>
       </DialogActions>
     </Dialog>

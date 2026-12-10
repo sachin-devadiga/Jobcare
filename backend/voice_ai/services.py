@@ -288,12 +288,53 @@ class SarvamAIService:
         self,
         query: str,
         language: str = 'hi',
+        filters: Optional[dict] = None,
     ) -> Dict[str, Any]:
         from jobs.repositories.job_repository import JobRepository
 
         repo = JobRepository()
         try:
-            jobs = repo.search(query)
+            filters = filters or {}
+            queryset = repo.get_active_jobs()
+            search_text = str(filters.get('query') or query or '').strip()
+            if search_text and search_text.lower() != 'job':
+                queryset = repo.search(search_text, queryset)
+
+            city = filters.get('city')
+            if city:
+                from django.db.models import Q as _Q
+                queryset = queryset.filter(
+                    _Q(city__icontains=city) | _Q(state__icontains=city) | _Q(location__icontains=city)
+                )
+            if filters.get('salary_min') is not None:
+                try:
+                    queryset = queryset.filter(salary_max__gte=float(filters['salary_min']))
+                except (TypeError, ValueError):
+                    pass
+            if filters.get('salary_max') is not None:
+                try:
+                    queryset = queryset.filter(salary_min__lte=float(filters['salary_max']))
+                except (TypeError, ValueError):
+                    pass
+            if filters.get('experience_years') is not None:
+                try:
+                    queryset = queryset.filter(experience_min__lte=float(filters['experience_years']))
+                except (TypeError, ValueError):
+                    pass
+            if filters.get('fresher'):
+                queryset = queryset.filter(experience_min=0)
+            if filters.get('remote'):
+                queryset = queryset.filter(is_remote=True)
+            if filters.get('urgent'):
+                from jobs.models import Job as _Job
+                from django.db.models import Q as _Q2
+                queryset = queryset.filter(
+                    _Q2(is_urgent=True) | _Q2(urgency=_Job.Urgency.HIGH)
+                )
+            if filters.get('job_type'):
+                queryset = queryset.filter(job_type=filters['job_type'])
+
+            jobs_list = list(queryset.order_by('-is_featured', '-created_at')[:20])
             job_list = [{
                 'id': str(j.id),
                 'title': j.title,
@@ -303,13 +344,18 @@ class SarvamAIService:
                 'salary_max': float(j.salary_max) if j.salary_max else None,
                 'job_type': j.job_type,
                 'match_reason': self._compute_match_reason(query, j),
-            } for j in jobs[:10]]
+            } for j in jobs_list]
+            applied = {
+                k: v for k, v in filters.items()
+                if k not in ('transcript', 'query') and v not in (None, '', False)
+            }
             return {
                 'success': True,
                 'query': query,
                 'language': language,
+                'filters_applied': applied,
                 'results_count': len(job_list),
-                'total_count': jobs.count() if hasattr(jobs, 'count') else len(job_list),
+                'total_count': len(jobs_list),
                 'jobs': job_list,
             }
         except Exception as e:

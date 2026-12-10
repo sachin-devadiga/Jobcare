@@ -176,6 +176,45 @@ class ProfileVoiceResumeUploadView(APIView):
 
 
 @extend_schema(tags=['Users'])
+class ProfileResumePDFView(APIView):
+    permission_classes = [IsAuthenticated, IsEmployee]
+    parser_classes = [MultiPartParser, FormParser]
+
+    @extend_schema(
+        responses={200: OpenApiResponse(description='Generated resume PDF URL')},
+        description='Generate a branded PDF resume from the employee profile and attach it to the profile.',
+    )
+    def post(self, request):
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+        from .resume_pdf import generate_resume_pdf
+
+        profile = repo.get_by_user(user_id=request.user.id)
+        if not profile:
+            return Response(
+                {'success': False, 'message': 'Profile not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        try:
+            pdf_bytes = generate_resume_pdf(profile, request.user)
+        except Exception as e:
+            return Response(
+                {'success': False, 'message': f'PDF generation failed: {e}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        path = default_storage.save(f'resumes/generated/{uuid.uuid4()}.pdf', ContentFile(pdf_bytes))
+        url = request.build_absolute_uri(default_storage.url(path))
+        profile.resume_url = url
+        profile.save(update_fields=['resume_url'])
+        return Response(
+            {'success': True, 'data': {'resume_url': url}},
+            status=status.HTTP_200_OK,
+        )
+
+
+@extend_schema(tags=['Users'])
 class EmployeeProfileDetailView(APIView):
     permission_classes = [IsAuthenticated]
 

@@ -20,6 +20,9 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import PostAddIcon from '@mui/icons-material/PostAdd';
 import WorkIcon from '@mui/icons-material/Work';
 import PeopleIcon from '@mui/icons-material/People';
+import ViewKanbanIcon from '@mui/icons-material/ViewKanban';
+import EventIcon from '@mui/icons-material/Event';
+import PersonSearchIcon from '@mui/icons-material/PersonSearch';
 import ChatIcon from '@mui/icons-material/Chat';
 import BusinessIcon from '@mui/icons-material/Business';
 import AnalyticsIcon from '@mui/icons-material/Analytics';
@@ -31,12 +34,16 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { useAuth } from '@/hooks/useAuth';
 import { SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '@/utils/constants';
+import Logo from '@/components/common/Logo';
 
 const menuItems = [
   { label: 'Dashboard', icon: <DashboardIcon />, path: '/employer/dashboard' },
   { label: 'Post Job', icon: <PostAddIcon />, path: '/employer/post-job' },
-  { label: 'Manage Jobs', icon: <WorkIcon />, path: '/employer/jobs' },
+  { label: 'My Jobs', icon: <WorkIcon />, path: '/employer/jobs' },
   { label: 'Applicants', icon: <PeopleIcon />, path: '/employer/applicants' },
+  { label: 'Pipeline', icon: <ViewKanbanIcon />, path: '/employer/pipeline' },
+  { label: 'Interviews', icon: <EventIcon />, path: '/employer/interviews' },
+  { label: 'Discover', icon: <PersonSearchIcon />, path: '/employer/discover' },
   { label: 'Messages', icon: <ChatIcon />, path: '/employer/messages' },
   { label: 'Company Profile', icon: <BusinessIcon />, path: '/employer/company-profile' },
   { label: 'Analytics', icon: <AnalyticsIcon />, path: '/employer/analytics' },
@@ -87,15 +94,13 @@ export default function Sidebar({ collapsed, onToggle }) {
                 width: 36,
                 height: 36,
                 borderRadius: 2,
-                background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+                background: 'transparent',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Typography sx={{ color: '#fff', fontWeight: 800, fontSize: 18 }}>
-                J
-              </Typography>
+              <Logo size={36} />
             </Box>
             <Box>
               <Typography sx={{ fontWeight: 700, fontSize: 18, lineHeight: 1.2, color: 'text.primary' }}>
@@ -113,15 +118,13 @@ export default function Sidebar({ collapsed, onToggle }) {
               width: 40,
               height: 40,
               borderRadius: 2,
-              background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+              background: 'transparent',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Typography sx={{ color: '#fff', fontWeight: 800, fontSize: 20 }}>
-              J
-            </Typography>
+            <Logo size={32} />
           </Box>
         )}
         {!isMobile && !collapsed && (
@@ -216,7 +219,7 @@ export default function Sidebar({ collapsed, onToggle }) {
                 width: 40,
                 height: 40,
                 borderRadius: 2,
-                background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+                background: 'linear-gradient(135deg, #1F8268 0%, #2BB793 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

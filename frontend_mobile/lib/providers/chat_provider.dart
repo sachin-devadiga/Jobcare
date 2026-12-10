@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../repositories/chat_repository.dart';
-import '../models/user_model.dart';
 
 class ChatMessageItem {
   final String id;

@@ -1,78 +1,48 @@
 import api from './api';
 
-export const getCompanyProfile = async () => {
-  const { data } = await api.get('/employer/company');
+/**
+ * Company service — real backend endpoints (Stage 04).
+ *
+ *   GET   /companies/mine/  → the employer's own company (404 if none linked)
+ *   PATCH /companies/mine/  → update own company (multipart accepted for logo/banner)
+ *   GET   /companies/{id}/  → public company detail
+ *   POST  /companies/       → create a company (employer only)
+ *
+ * Verification status is set by admins (POST /companies/{id}/verify/) and is
+ * read-only for employers.
+ */
+export const getMyCompany = async () => {
+  const { data } = await api.get('/companies/mine');
   return data;
 };
 
-export const updateCompanyProfile = async (profileData) => {
-  const { data } = await api.put('/employer/company', profileData);
+export const updateMyCompany = async (profileData) => {
+  const isForm = typeof FormData !== 'undefined' && profileData instanceof FormData;
+  const { data } = await api.patch('/companies/mine', profileData, isForm
+    ? { headers: { 'Content-Type': 'multipart/form-data' } }
+    : undefined);
   return data;
 };
 
-export const uploadCompanyLogo = async (file) => {
-  const formData = new FormData();
-  formData.append('logo', file);
-  const { data } = await api.post('/employer/company/logo', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+export const createCompany = async (profileData) => {
+  const { data } = await api.post('/companies', profileData);
   return data;
 };
 
-export const uploadCompanyBanner = async (file) => {
-  const formData = new FormData();
-  formData.append('banner', file);
-  const { data } = await api.post('/employer/company/banner', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+export const getCompanyById = async (id) => {
+  const { data } = await api.get(`/companies/${id}`);
   return data;
 };
 
-export const getCompanyVerificationStatus = async () => {
-  const { data } = await api.get('/employer/company/verification');
-  return data;
-};
-
-export const submitVerificationDocuments = async (documents) => {
-  const formData = new FormData();
-  documents.forEach((doc) => {
-    formData.append('documents', doc);
-  });
-  const { data } = await api.post('/employer/company/verify', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  return data;
-};
-
-export const getTeamMembers = async () => {
-  const { data } = await api.get('/employer/company/team');
-  return data;
-};
-
-export const addTeamMember = async (memberData) => {
-  const { data } = await api.post('/employer/company/team', memberData);
-  return data;
-};
-
-export const removeTeamMember = async (memberId) => {
-  const { data } = await api.delete(`/employer/company/team/${memberId}`);
-  return data;
-};
-
-export const updateTeamMemberRole = async (memberId, role) => {
-  const { data } = await api.put(`/employer/company/team/${memberId}`, { role });
-  return data;
-};
+// Convenience aliases kept for existing imports
+export const getCompanyProfile = getMyCompany;
+export const updateCompanyProfile = updateMyCompany;
 
 export default {
+  getMyCompany,
+  updateMyCompany,
+  createCompany,
+  getCompanyById,
   getCompanyProfile,
   updateCompanyProfile,
-  uploadCompanyLogo,
-  uploadCompanyBanner,
-  getCompanyVerificationStatus,
-  submitVerificationDocuments,
-  getTeamMembers,
-  addTeamMember,
-  removeTeamMember,
-  updateTeamMemberRole,
 };

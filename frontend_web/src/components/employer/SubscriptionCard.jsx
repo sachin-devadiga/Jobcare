@@ -21,7 +21,7 @@ export default function SubscriptionCard({
         borderColor: current ? 'primary.main' : 'divider',
         '&:hover': {
           transform: 'translateY(-4px)',
-          boxShadow: '0 20px 60px rgba(99,102,241,0.15)',
+          boxShadow: '0 20px 60px rgba(19,41,75,0.15)',
         },
       }}
     >

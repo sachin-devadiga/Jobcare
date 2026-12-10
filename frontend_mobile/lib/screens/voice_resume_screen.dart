@@ -22,6 +22,7 @@ class _VoiceResumeScreenState extends ConsumerState<VoiceResumeScreen> {
   final AudioRecorder _recorder = AudioRecorder();
   bool _isRecording = false;
   bool _isProcessing = false;
+  String? _generatedPdfUrl;
   String? _transcript;
   Map<String, dynamic>? _extractedData;
   String? _voiceResumeFilePath;
@@ -286,9 +287,28 @@ class _VoiceResumeScreenState extends ConsumerState<VoiceResumeScreen> {
         experienceYears: years is num ? years.toInt() : null,
       );
 
+      // Also refresh the stored profile copy, then generate the branded
+      // PDF resume on the backend (real document, stored under resumes/).
+      try {
+        _generatedPdfUrl = await ref.read(profileServiceProvider).generateResumePdf();
+      } catch (_) {
+        _generatedPdfUrl = null;
+      }
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(lang == 'hi' ? 'वॉइस रिज्यूमे सहेजा गया' : 'Voice resume saved successfully')),
+          SnackBar(
+            content: Text(
+              _generatedPdfUrl != null && _generatedPdfUrl!.isNotEmpty
+                  ? (lang == 'hi'
+                      ? 'वॉइस रिज्यूमे सहेजा गया और PDF तैयार है'
+                      : 'Voice resume saved and PDF generated')
+                  : (lang == 'hi'
+                      ? 'वॉइस रिज्यूमे सहेजा गया'
+                      : 'Voice resume saved successfully'),
+            ),
+            backgroundColor: AppColors.success,
+          ),
         );
         context.pop();
       }

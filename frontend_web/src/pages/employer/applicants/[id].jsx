@@ -6,8 +6,16 @@ import ApplicantDetail from '@/components/applications/ApplicantDetail';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import ErrorState from '@/components/common/ErrorState';
 import * as applicationService from '@/services/applicationService';
+import { toast } from 'react-toastify';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
+/**
+ * Applicant detail (Stage 04). All actions hit real endpoints:
+ *   PATCH /applications/{id}/status/            (status + notes + rejection_reason)
+ *   POST  /applications/{id}/interview/         (schedule)
+ *   PATCH /applications/{id}/interview/reschedule/
+ *   POST  /applications/{id}/interview/cancel/
+ */
 export default function ApplicantDetailPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -33,12 +41,12 @@ export default function ApplicantDetailPage() {
     fetchApplicant();
   }, [fetchApplicant]);
 
-  const handleStatusUpdate = async (applicantId, status, notes) => {
+  const handleStatusUpdate = async (applicantId, status, notes, extra = {}) => {
     try {
-      const response = await applicationService.updateApplicationStatus(applicantId, status, notes);
+      const response = await applicationService.updateApplicationStatus(applicantId, status, notes, extra);
       setApplicant(response.data || response);
-    } catch {
-      /* handled by service */
+    } catch (err) {
+      toast.error(err.message || 'Failed to update status');
     }
   };
 
@@ -46,17 +54,29 @@ export default function ApplicantDetailPage() {
     try {
       const response = await applicationService.scheduleInterview(applicantId, data);
       setApplicant(response.data || response);
-    } catch {
-      /* handled by service */
+      toast.success('Interview scheduled — the candidate has been notified');
+    } catch (err) {
+      toast.error(err.message || 'Failed to schedule interview');
     }
   };
 
-  const handleAddNote = async (applicantId, note) => {
+  const handleRescheduleInterview = async (applicantId, data) => {
     try {
-      const response = await applicationService.addNote(applicantId, note);
+      const response = await applicationService.rescheduleInterview(applicantId, data);
       setApplicant(response.data || response);
-    } catch {
-      /* handled by service */
+      toast.success('Interview rescheduled — the candidate has been notified');
+    } catch (err) {
+      toast.error(err.message || 'Failed to reschedule interview');
+    }
+  };
+
+  const handleCancelInterview = async (applicantId) => {
+    try {
+      const response = await applicationService.cancelInterview(applicantId);
+      setApplicant(response.data || response);
+      toast.success('Interview cancelled — candidate remains shortlisted');
+    } catch (err) {
+      toast.error(err.message || 'Failed to cancel interview');
     }
   };
 
@@ -75,7 +95,8 @@ export default function ApplicantDetailPage() {
         applicant={applicant}
         onStatusUpdate={handleStatusUpdate}
         onScheduleInterview={handleScheduleInterview}
-        onAddNote={handleAddNote}
+        onRescheduleInterview={handleRescheduleInterview}
+        onCancelInterview={handleCancelInterview}
       />
     </DashboardLayout>
   );

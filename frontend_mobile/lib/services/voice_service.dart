@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import '../core/error.dart';
+import '../models/voice_search_result.dart';
 import '../models/voice_session_model.dart';
 import 'api_service.dart';
 
@@ -188,7 +189,9 @@ class VoiceService {
     }
   }
 
-  Future<String> voiceSearch({
+  /// Voice job search — returns the filters parsed from the spoken query
+  /// plus the matched jobs (real backend filtering, not just text echo).
+  Future<VoiceSearchResult> voiceSearch({
     required String query,
     String language = 'hi',
   }) async {
@@ -201,8 +204,8 @@ class VoiceService {
         },
       );
       final data = response.data as Map<String, dynamic>;
-      final payload = data['data'] as Map<String, dynamic>?;
-      return payload?['query'] as String? ?? query;
+      final payload = data['data'] as Map<String, dynamic>? ?? data;
+      return VoiceSearchResult.fromJson(payload);
     } on DioException catch (e) {
       throw handleException(e.error);
     } catch (e) {

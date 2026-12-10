@@ -99,6 +99,7 @@ class Job(models.Model):
         LOW = 'low', _('Low')
 
     class Status(models.TextChoices):
+        DRAFT = 'draft', _('Draft')
         ACTIVE = 'active', _('Active')
         PAUSED = 'paused', _('Paused')
         CLOSED = 'closed', _('Closed')
@@ -169,6 +170,7 @@ class Job(models.Model):
     )
     is_featured = models.BooleanField(_('featured'), default=False)
     is_urgent = models.BooleanField(_('urgent'), default=False)
+    is_remote = models.BooleanField(_('work from home'), default=False)
 
     views_count = models.PositiveIntegerField(_('views count'), default=0)
     application_count = models.PositiveIntegerField(_('application count'), default=0)
@@ -205,3 +207,79 @@ class Job(models.Model):
         if not self.expires_at:
             self.expires_at = timezone.now() + timezone.timedelta(days=30)
         super().save(*args, **kwargs)
+
+
+class SavedJob(models.Model):
+    """A job bookmarked by a user. One save per (user, job) pair."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='saved_job_records',
+    )
+    job = models.ForeignKey(
+        Job, on_delete=models.CASCADE,
+        related_name='saved_by_users',
+    )
+    created_at = models.DateTimeField(_('created at'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('saved job')
+        verbose_name_plural = _('saved jobs')
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'job'], name='unique_saved_job_per_user')
+        ]
+        indexes = [
+            models.Index(fields=['user', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.user} saved {self.job}'
+
+
+class JobReport(models.Model):
+    """A user-submitted report flagging a job posting for moderation."""
+
+    class Reason(models.TextChoices):
+        INAPPROPRIATE = 'inappropriate', _('Inappropriate content')
+        FAKE = 'fake', _('Fake job')
+        SPAM = 'spam', _('Spam')
+        MISLEADING_SALARY = 'misleading_salary', _('Misleading salary')
+        OFFENSIVE = 'offensive', _('Offensive content')
+        OTHER = 'other', _('Other')
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    job = models.ForeignKey(
+        Job, on_delete=models.CASCADE,
+        related_name='reports',
+    )
+    reported_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='job_reports',
+    )
+    reason = models.CharField(_('reason'), max_length=30, choices=Reason.choices)
+    details = models.TextField(_('details'), blank=True, default='')
+    is_resolved = models.BooleanField(_('resolved'), default=False)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='resolved_job_reports',
+    )
+    created_at = models.DateTimeField(_('created at'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('job report')
+        verbose_name_plural = _('job reports')
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['job', 'is_resolved']),
+            models.Index(fields=['reported_by', 'created_at']),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['job', 'reported_by'], name='unique_job_report_per_user'
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.get_reason_display()} report on {self.job}'

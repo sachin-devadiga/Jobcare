@@ -21,6 +21,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { SIDEBAR_WIDTH, SIDEBAR_COLLAPSED_WIDTH } from '@/utils/constants';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
+import Logo from '@/components/common/Logo';
 
 const menuItems = [
   { label: 'Dashboard', icon: <DashboardIcon />, path: '/admin/dashboard' },
@@ -53,8 +54,8 @@ export default function AdminSidebar({ collapsed, onToggle }) {
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'space-between', px: collapsed ? 1 : 2.5, py: 2.5, minHeight: 72 }}>
         {!collapsed && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Box sx={{ width: 36, height: 36, borderRadius: 2, background: 'linear-gradient(135deg, #818CF8 0%, #A78BFA 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Typography sx={{ color: '#fff', fontWeight: 800, fontSize: 18 }}>J</Typography>
+            <Box sx={{ width: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Logo size={34} />
             </Box>
             <Box>
               <Typography sx={{ fontWeight: 700, fontSize: 18, lineHeight: 1.2, color: '#F1F5F9' }}>JobCare</Typography>
@@ -63,8 +64,8 @@ export default function AdminSidebar({ collapsed, onToggle }) {
           </Box>
         )}
         {collapsed && (
-          <Box sx={{ width: 40, height: 40, borderRadius: 2, background: 'linear-gradient(135deg, #818CF8 0%, #A78BFA 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Typography sx={{ color: '#fff', fontWeight: 800, fontSize: 20 }}>J</Typography>
+          <Box sx={{ width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Logo size={36} />
           </Box>
         )}
         {!isMobile && (
@@ -83,9 +84,9 @@ export default function AdminSidebar({ collapsed, onToggle }) {
               sx={{
                 borderRadius: 3, minHeight: 48, justifyContent: collapsed ? 'center' : 'flex-start', px: collapsed ? 0 : 2,
                 bgcolor: isActive ? 'rgba(129,140,248,0.15)' : 'transparent',
-                color: isActive ? '#818CF8' : '#64748B',
+                color: isActive ? '#2A4D7E' : '#64748B',
                 '&:hover': { bgcolor: isActive ? 'rgba(129,140,248,0.2)' : 'rgba(255,255,255,0.05)' },
-                '& .MuiListItemIcon-root': { color: isActive ? '#818CF8' : '#64748B', minWidth: collapsed ? 0 : 40 },
+                '& .MuiListItemIcon-root': { color: isActive ? '#2A4D7E' : '#64748B', minWidth: collapsed ? 0 : 40 },
                 mb: 0.5,
               }}
             >
@@ -114,7 +115,7 @@ export default function AdminSidebar({ collapsed, onToggle }) {
           </Tooltip>
         ) : (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1, py: 1 }}>
-            <Box sx={{ width: 40, height: 40, borderRadius: 2, background: 'linear-gradient(135deg, #818CF8 0%, #A78BFA 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: 16, flexShrink: 0 }}>
+            <Box sx={{ width: 40, height: 40, borderRadius: 2, background: 'linear-gradient(135deg, #2A4D7E 0%, #D4A944 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: 16, flexShrink: 0 }}>
               {admin?.name?.[0] || 'A'}
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>

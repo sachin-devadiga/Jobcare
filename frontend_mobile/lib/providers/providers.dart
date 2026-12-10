@@ -144,7 +144,10 @@ final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
 });
 
 final jobProvider = StateNotifierProvider<JobNotifier, JobState>((ref) {
-  return JobNotifier(ref.read(jobRepositoryProvider));
+  return JobNotifier(
+    ref.read(jobRepositoryProvider),
+    ref.read(storageServiceProvider),
+  );
 });
 
 final applicationProvider =

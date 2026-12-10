@@ -1,10 +1,7 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../providers/chat_provider.dart';
 import '../providers/providers.dart';
 import '../theme/app_colors.dart';
-import '../core/localization.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String conversationId;

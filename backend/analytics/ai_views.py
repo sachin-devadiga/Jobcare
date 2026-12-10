@@ -5,6 +5,9 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from drf_spectacular.utils import extend_schema, OpenApiResponse
 
+from django.utils import timezone
+
+from jobs.models import SavedJob
 from .ai_services import (
     ResumeScoringService,
     SkillGapAnalysis,
@@ -199,11 +202,13 @@ class JobRecommendationView(APIView):
             )
 
         user = request.user
-        saved_jobs = None
         recent_views = None
 
-        if hasattr(user, 'saved_jobs'):
-            saved_jobs = user.saved_jobs.all()
+        # Saved jobs recorded by the mobile/web clients (SavedJob rows).
+        saved_jobs = [
+            saved.job
+            for saved in SavedJob.objects.filter(user=user).select_related('job')[:20]
+        ]
 
         user_profile = {
             'skills': serializer.validated_data.get('skills', []),

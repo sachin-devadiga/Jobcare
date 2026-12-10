@@ -12,6 +12,7 @@ import '../lib/models/user_model.dart';
 import '../lib/models/job_model.dart';
 import '../lib/models/application_model.dart';
 import '../lib/models/voice_session_model.dart';
+import '../lib/models/voice_search_result.dart';
 import '../lib/models/employee_profile_model.dart';
 import '../lib/models/notification_model.dart';
 import '../lib/repositories/auth_repository.dart';
@@ -123,9 +124,9 @@ class FakeVoiceRepository implements VoiceRepository {
     final fn = _stub['speechToText'] as Future<String> Function({required String audioFilePath})?;
     return fn != null ? await fn(audioFilePath: audioFilePath) : '';
   }
-  @override Future<String> voiceSearch({required String query, String language = 'hi'}) async {
-    final fn = _stub['voiceSearch'] as Future<String> Function({required String query})?;
-    return fn != null ? await fn(query: query) : '';
+  @override Future<VoiceSearchResult> voiceSearch({required String query, String language = 'hi'}) async {
+    final fn = _stub['voiceSearch'] as Future<VoiceSearchResult> Function({required String query})?;
+    return fn != null ? await fn(query: query) : const VoiceSearchResult(query: '', language: 'hi');
   }
   @override Future<String> translateText({required String text, required String sourceLanguage, required String targetLanguage}) async => '';
   @override Future<String> generateVoiceResume({required String text, String language = 'hi'}) async => '';
@@ -138,7 +139,7 @@ class FakeProfileRepository extends ProfileRepository {
   final Map<String, dynamic> _stub;
   FakeProfileRepository(this._stub) : super(FakeProfileService());
   @override Future<EmployeeProfileModel> getEmployeeProfile() async => (_stub['getEmployeeProfile'] as Future<EmployeeProfileModel> Function()?)?.call() ?? (throw const Failure(message: 'unexpected'));
-  @override Future<EmployeeProfileModel> updateEmployeeProfile({String? fullName, String? phone, String? bio, String? dateOfBirth, String? gender, String? address, String? city, String? state, String? pincode, double? latitude, double? longitude, List<String>? skills, List<Map<String, dynamic>>? education, List<Map<String, dynamic>>? experiences, String? expectedSalary, String? preferredJobType, List<String>? preferredLocations, bool? isAvailable, String? noticePeriod}) async => (_stub['updateEmployeeProfile'] as Future<EmployeeProfileModel> Function({String? fullName})?)?.call(fullName: fullName) ?? (throw const Failure(message: 'unexpected'));
+  @override Future<EmployeeProfileModel> updateEmployeeProfile({String? fullName, String? phone, String? bio, String? dateOfBirth, String? gender, String? address, String? city, String? state, String? pincode, double? latitude, double? longitude, List<String>? skills, List<String>? languages, int? experienceYears, List<Map<String, dynamic>>? education, List<Map<String, dynamic>>? experiences, String? expectedSalary, String? preferredJobType, List<String>? preferredLocations, bool? isAvailable, String? noticePeriod}) async => (_stub['updateEmployeeProfile'] as Future<EmployeeProfileModel> Function({String? fullName})?)?.call(fullName: fullName) ?? (throw const Failure(message: 'unexpected'));
 }
 
 class FakeNotificationRepository extends NotificationRepository {
@@ -249,7 +250,7 @@ void main() {
 
     setUp(() {
       stub = {};
-      jobNotifier = JobNotifier(FakeJobRepository(stub));
+      jobNotifier = JobNotifier(FakeJobRepository(stub), FakeStorageService());
     });
 
     test('initial state is empty', () {
@@ -503,12 +504,18 @@ void main() {
       expect(voiceNotifier.state.failure, isNull);
     });
 
-    test('voiceSearch returns processed query', () async {
-      stub['voiceSearch'] = ({String? query}) async => 'driver';
+    test('searchJobsByVoice stores parsed filters and jobs', () async {
+      stub['voiceSearch'] = ({String? query}) async => const VoiceSearchResult(
+        query: 'driver jobs',
+        language: 'en',
+        resultsCount: 1,
+      );
 
-      final result = await voiceNotifier.voiceSearch('driver jobs');
+      final result = await voiceNotifier.searchJobsByVoice('driver jobs');
 
-      expect(result, 'driver');
+      expect(result, isNotNull);
+      expect(voiceNotifier.state.lastSearchResult?.query, 'driver jobs');
+      expect(voiceNotifier.state.isProcessing, false);
     });
   });
 

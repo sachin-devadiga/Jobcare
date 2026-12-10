@@ -27,16 +27,16 @@ class CategoryModel {
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
     return CategoryModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      icon: json['icon'] as String?,
-      imageUrl: json['image_url'] as String?,
-      color: json['color'] as String?,
-      jobCount: json['job_count'] as int? ?? 0,
+      id: json['id'].toString(),
+      name: json['name']?.toString() ?? '',
+      icon: json['icon']?.toString(),
+      imageUrl: json['image_url']?.toString(),
+      color: json['color']?.toString(),
+      jobCount: (json['job_count'] as num?)?.toInt() ?? 0,
       isActive: json['is_active'] as bool? ?? true,
-      sortOrder: json['sort_order'] as int? ?? 0,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 

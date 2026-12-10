@@ -158,7 +158,7 @@ export default function ExportButton({
       head: [headers],
       body: rows,
       styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [99, 102, 241], fontSize: 8, fontStyle: 'bold' },
+      headStyles: { fillColor: [19, 41, 75], fontSize: 8, fontStyle: 'bold' },
       didDrawPage: () => updateProgress(Math.min(doc.getNumberOfPages() * 20, total), total),
     });
     updateProgress(total, total);

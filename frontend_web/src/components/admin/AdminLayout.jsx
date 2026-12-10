@@ -72,7 +72,7 @@ export default function AdminLayout({ children }) {
               </Tooltip>
               <Tooltip title="Profile">
                 <IconButton onClick={(e) => setProfileAnchor(e.currentTarget)}>
-                  <Avatar sx={{ width: 36, height: 36, bgcolor: '#818CF8', fontWeight: 600, fontSize: '0.875rem' }}>{admin?.name?.[0] || 'A'}</Avatar>
+                  <Avatar sx={{ width: 36, height: 36, bgcolor: '#2A4D7E', fontWeight: 600, fontSize: '0.875rem' }}>{admin?.name?.[0] || 'A'}</Avatar>
                 </IconButton>
               </Tooltip>
             </Box>
@@ -90,7 +90,7 @@ export default function AdminLayout({ children }) {
               PaperProps={{ sx: { width: 240, mt: 1, bgcolor: '#1E293B', color: '#F1F5F9' } }}
               transformOrigin={{ horizontal: 'right', vertical: 'top' }} anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}>
               <Box sx={{ px: 2, py: 2, textAlign: 'center' }}>
-                <Avatar sx={{ width: 48, height: 48, bgcolor: '#818CF8', fontWeight: 600, mx: 'auto', mb: 1 }}>{admin?.name?.[0] || 'A'}</Avatar>
+                <Avatar sx={{ width: 48, height: 48, bgcolor: '#2A4D7E', fontWeight: 600, mx: 'auto', mb: 1 }}>{admin?.name?.[0] || 'A'}</Avatar>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{admin?.name || 'Admin'}</Typography>
                 <Typography variant="caption" color="#64748B">{admin?.email || ''}</Typography>
               </Box>

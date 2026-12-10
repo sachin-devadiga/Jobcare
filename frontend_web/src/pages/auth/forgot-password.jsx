@@ -38,18 +38,18 @@ export default function ForgotPasswordPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        background: '#FAFAFC',
       }}
     >
       <Container maxWidth="xs">
-        <Paper sx={{ p: 4, borderRadius: 4, backdropFilter: 'blur(20px)', background: 'rgba(255,255,255,0.95)', boxShadow: '0 25px 50px rgba(0,0,0,0.15)' }}>
+        <Paper sx={{ p: 4, borderRadius: 3, border: '1px solid #E8E7EA', boxShadow: '0 8px 32px rgba(25,10,40,0.08)', bgcolor: '#FFFFFF' }}>
           <Box sx={{ textAlign: 'center', mb: 4 }}>
             <Box
               sx={{
                 width: 64,
                 height: 64,
-                borderRadius: 3,
-                background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+                borderRadius: 2,
+                background: '#1F8268',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
             >
               <MailOutlineIcon sx={{ color: '#fff', fontSize: 28 }} />
             </Box>
-            <Typography variant="h5" sx={{ fontWeight: 700, color: '#1E293B' }}>
+            <Typography variant="h5" sx={{ fontWeight: 700, color: '#190A28' }}>
               Forgot Password?
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

@@ -61,7 +61,7 @@ class ApplicationService {
 
   Future<ApplicationModel> getApplicationById(String id) async {
     try {
-      final response = await _apiService.get('/applications/$id');
+      final response = await _apiService.get('applications/$id');
       final data = response.data as Map<String, dynamic>;
       return ApplicationModel.fromJson(
           data['application'] as Map<String, dynamic>);
@@ -82,7 +82,7 @@ class ApplicationService {
 
   Future<ApplicationModel> getApplicationForJob(String jobId) async {
     try {
-      final response = await _apiService.get('/applications/job/$jobId');
+      final response = await _apiService.get('applications/job/$jobId');
       final data = response.data as Map<String, dynamic>;
       return ApplicationModel.fromJson(
           data['application'] as Map<String, dynamic>);

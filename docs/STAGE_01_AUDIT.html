@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JobCare — Stage 01 Product Audit &amp; Implementation Plan</title>
+<style>
+  body { font-family: var(--font-sans, sans-serif); color: var(--foreground); background: transparent; margin: 0; padding: 24px; line-height: 1.55; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 34px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  h3 { font-size: 15px; margin: 20px 0 6px; }
+  .sub { color: var(--muted-foreground); font-size: 13px; margin-bottom: 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 10px 0; }
+  th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--secondary); color: var(--secondary-foreground); }
+  code { font-family: var(--font-mono, monospace); font-size: 12.5px; background: var(--code-background); color: var(--code-foreground); padding: 1px 5px; border-radius: 4px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .pill.g { background: rgba(22,163,74,.15); color: #16a34a; }
+  .pill.y { background: rgba(217,119,6,.15); color: #d97706; }
+  .pill.r { background: rgba(220,38,38,.15); color: #dc2626; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius, 10px); padding: 14px 16px; margin: 12px 0; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
+  .callout { border-left: 3px solid #dc2626; background: rgba(220,38,38,.07); padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
+  .callout.info { border-left-color: #2563eb; background: rgba(37,99,235,.07); }
+</style>
+</head>
+<body>
+
+<h1>Stage 01 — Product Audit &amp; Implementation Plan</h1>
+<div class="sub">JobCare → Apna-level employment platform · Full inspection of backend, mobile app and web dashboard against the transformation brief · No code modified</div>
+
+<div class="callout">
+<b>The single most important finding:</b> the Flutter employee app calls <b>at least 9 API endpoints that do not exist in the backend</b> (saved jobs, job search, recommended jobs, trending skills, report job, jobs-by-category, and more). Several visible features of the app are broken today against the real API — not missing, <i>broken at runtime</i>. The web analytics service has the same problem (8 of 12 calls hit non-existent routes). Fixing the integration layer is Stage 1 of implementation, before any new UI.
+</div>
+
+<h2>1. What exists today (verified, not assumed)</h2>
+<table>
+<tr><th>Surface</th><th>Working today</th><th>State</th></tr>
+<tr><td><b>Backend API</b> (12 Django apps, ~91 endpoints)</td><td>JWT auth + phone OTP + email OTP + Firebase; employee/employer/company profiles; jobs CRUD + nearby + status transitions; applications with full status pipeline (applied → under_review → shortlisted → interview_scheduled → selected → offered → hired / rejected / withdrawn) + interview scheduling + withdraw; chat (Channels/Redis) with read receipts + unread counts; notifications + FCM devices; voice AI (Sarvam STT/TTS/search/navigate/extract-profile/build-resume); payments (Razorpay orders/verify/subscriptions); call intake IVR (Exotel + Plivo); analytics dashboard; AI suite (resume score, skill gap, salary prediction, job recommendations, fraud check)</td><td><span class="pill g">Strong foundation</span></td></tr>
+<tr><td><b>Employee app</b> (25 screens, Riverpod, GoRouter)</td><td>Auth + OTP, home (categories + recommended only), jobs list with category filter, search screen, job detail (apply + voice-apply), applications (3 tabs), profile + edit, voice assistant/resume/help, chat, notifications, saved-jobs screen (calls missing API), settings, language selection (en/hi/kn)</td><td><span class="pill y">Solid skeleton, thin experience</span></td></tr>
+<tr><td><b>Web dashboard</b> (23 pages, MUI)</td><td>Admin portal (12 pages), employer dashboard (real API stats via useAnalytics), jobs list, JobForm (draft/publish), applicants (list + detail + pipeline Kanban view + bulk actions + filters), company profile, subscriptions (plans/invoices), messages (real WebSocket chat), analytics pages</td><td><span class="pill y">Good bones, wrong data model fit</span></td></tr>
+<tr><td><b>Quality</b></td><td>336 backend tests · 87 Flutter tests · 49 web tests · 71% coverage · CI on GitHub</td><td><span class="pill g">Real baselines preserved</span></td></tr>
+</table>
+
+<h2>2. Gap analysis vs the Apna-level brief</h2>
+
+<h3>2.1 Broken integration (highest priority — features fail at runtime)</h3>
+<table>
+<tr><th>Flutter / Web call</th><th>Backend reality</th><th>Impact</th></tr>
+<tr><td><code>GET /jobs/saved</code>, <code>POST/DELETE /jobs/{id}/save</code></td><td><b>No SavedJob model, no endpoint</b> (analytics code defensively guards with <code>hasattr</code>)</td><td>Saved jobs screen shows empty/fails; save button does nothing real</td></tr>
+<tr><td><code>GET /jobs/search</code></td><td>Search is <code>GET /jobs?search=…</code></td><td>Search results screen broken</td></tr>
+<tr><td><code>GET /jobs/recommended</code></td><td>Recommendations live at <code>/analytics/ai/job-recommendations/</code></td><td>Home "recommended" section empty</td></tr>
+<tr><td><code>GET /jobs/trending-skills</code>, <code>POST /jobs/{id}/report</code>, <code>GET /categories/{id}/jobs</code></td><td>Do not exist anywhere</td><td>Dead calls</td></tr>
+<tr><td>Web: <code>POST /employer/create-checkout-session</code></td><td>Backend uses Razorpay <code>/payments/create-order</code> + <code>/verify</code></td><td>Web subscription checkout incompatible with backend</td></tr>
+<tr><td>Web analytics service: revenue, job-performance, application-trends, source, demographics, skill, location analytics, trend data</td><td>Backend analytics has only <code>/dashboard</code>, <code>/jobs/{id}</code>, <code>/applications</code> + AI routes</td><td>8 of 12 analytics calls 404; dashboard charts partially empty</td></tr>
+</table>
+
+<h3>2.2 Employee app gaps (vs §3 of brief)</h3>
+<table>
+<tr><th>Brief item</th><th>Today</th><th>Gap</th></tr>
+<tr><td>Home screen (15 sections)</td><td>Welcome text? no · categories + recommended only (202 lines)</td><td><span class="pill r">Major</span> Missing: profile-completion indicator, designation/company search, location search, jobs-near-me strip, latest, urgent hiring, featured companies, recently viewed, saved strip, application-status strip, voice search button</td></tr>
+<tr><td>Search filters</td><td>Category chips + salary slider stub (code comment: "Apply filter logic" — unimplemented)</td><td><span class="pill r">Major</span> No distance, experience, education, job type, WFH, fresher-friendly, urgent filters; no sort control</td></tr>
+<tr><td>Job details page</td><td>Title/salary/company + voice apply; no company logo, verification badge, benefits/working-hours display, share, contact employer</td><td><span class="pill y">Medium</span></td></tr>
+<tr><td>Application tracking</td><td>3 tabs (applied/saved/interviews)</td><td><span class="pill y">Medium</span> No status pipeline view (viewed/shortlisted/selected/rejected), no status-change notifications wiring visible</td></tr>
+<tr><td>Profile</td><td>Full profile + avatar + completion score — <b>backend fields already cover nearly the whole spec</b> (education, experiences, languages, expected salary, preferred locations, availability)</td><td><span class="pill g">Small</span> UI completeness + editing flows only</td></tr>
+<tr><td>Resume builder (PDF)</td><td>Voice resume (audio) saved to profile; <b>no PDF generation</b> (reportlab already in requirements for invoices)</td><td><span class="pill y">Medium</span> New: manual + voice + AI-assisted PDF resume endpoint + screen</td></tr>
+<tr><td>Voice experience</td><td>STT/TTS/search/navigate/extract/build-resume endpoints exist and tested; assistant screen exists</td><td><span class="pill g">Small</span> Wire voice search results into jobs list; add voice entry points on more screens; expand languages</td></tr>
+<tr><td>Chat</td><td>Mobile chat screens + backend Channels; unread counts + mark-read endpoints exist</td><td><span class="pill g">Small</span> Verify mobile uses WebSocket (not just REST), read receipts UI</td></tr>
+<tr><td>Job alerts</td><td>Nothing (no model, no endpoint, no UI)</td><td><span class="pill r">Missing entirely</span></td></tr>
+<tr><td>Recently viewed</td><td>Nothing (no tracking)</td><td><span class="pill r">Missing entirely</span></td></tr>
+<tr><td>Languages</td><td>en, hi, kn only</td><td><span class="pill y">Medium</span> Spec expects wider regional set (ta, te, mr, bn…)</td></tr>
+</table>
+
+<h3>2.3 Employer web gaps (vs §4 of brief)</h3>
+<table>
+<tr><th>Brief item</th><th>Today</th><th>Gap</th></tr>
+<tr><td>Dashboard</td><td>Real API stats + charts + date filters</td><td><span class="pill y">Medium</span> Missing metrics (conversion, job views, activity feed) need backend analytics expansion</td></tr>
+<tr><td>Job posting</td><td>JobForm exists but is a <b>generic tech-job form</b>: "Department", "San Francisco" placeholder, currency selector, experience-level wording; no category/city/shift/vacancies/deadline/urgency fields</td><td><span class="pill r">Major</span> Rebuild form against the real <code>Job</code> model; add draft/publish/pause/close/duplicate wiring (<code>duplicate</code> has no backend endpoint; pause exists via <code>/status</code>)</td></tr>
+<tr><td>Applicant management</td><td>Strong: list + detail + pipeline Kanban + bulk actions + filters</td><td><span class="pill g">Small</span> Resume download (needs PDF resume), interview scheduling UI polish, contact-candidate rules</td></tr>
+<tr><td>Candidate discovery</td><td><b>No backend endpoint, no page</b></td><td><span class="pill r">Missing entirely</span> New: candidate search API (consent/privacy-gated) + web UI</td></tr>
+<tr><td>Company profile</td><td>Full company model + form exist (logo, verification, size, industry…)</td><td><span class="pill g">Small</span></td></tr>
+<tr><td>Recruitment pipeline</td><td>Kanban view exists on applicants page</td><td><span class="pill g">Small</span> Status-transition validation + history log</td></tr>
+<tr><td>Interview management</td><td>Backend has interview fields + endpoint; web scheduling inside applicant detail</td><td><span class="pill y">Medium</span> Dedicated interviews calendar, reschedule/cancel statuses, candidate notification on change</td></tr>
+<tr><td>Messaging</td><td>Employer messages page + WebSocket ChatWidget — real</td><td><span class="pill g">Small</span></td></tr>
+<tr><td>Subscriptions</td><td>Plans/invoices page; <b>checkout calls a non-existent endpoint</b></td><td><span class="pill y">Medium</span> Rewire to Razorpay create-order/verify; add job-posting &amp; candidate-access limit enforcement</td></tr>
+</table>
+
+<h3>2.4 Admin gaps (vs §5 of brief)</h3>
+<ul>
+  <li><span class="pill r">Security</span> <b>No role guard on web admin</b>: /admin/* pages are reachable by any logged-in user in the UI (backend permissions reject the calls, but there is zero route protection or role-aware navigation). Requires client-side RBAC + navigation hiding + backend re-verification on every admin route.</li>
+  <li>Company verification endpoint exists; job moderation (approve/reject queue) does not exist as a workflow. Support tickets do not exist at all (no model).</li>
+  <li>Platform analytics + configuration management: partially served by existing analytics; configuration management missing.</li>
+</ul>
+
+<h2>3. Planned backend changes</h2>
+<h3>3.1 Database (new models / fields — additive only, backward compatible)</h3>
+<ul>
+  <li><code>jobs.SavedJob</code> (user ↔ job unique pair, created_at) — powers saved jobs + save counts</li>
+  <li><code>jobs.RecentlyViewedJob</code> (user, job, viewed_at, indexed, pruned per user)</li>
+  <li><code>jobs.JobAlert</code> (user, category/city/salary criteria, frequency, active) + Celery beat task to match &amp; notify</li>
+  <li><code>jobs.Job</code>: add <code>application_deadline</code>, <code>working_hours</code> (shift_timing already exists)</li>
+  <li><code>users.WorkExperience</code> / normalize <code>experiences</code> JSON if needed for resume builder</li>
+  <li><code>chat.MessageRead</code> already covered by existing read tracking — verify, don't duplicate</li>
+  <li><code>support.Ticket</code> + <code>TicketMessage</code> for admin support workflows (new app)</li>
+  <li>Indexes: (status, expires_at) on Job; (employee, status) on Application; (user, viewed_at) on RecentlyViewed</li>
+</ul>
+<h3>3.2 New / changed endpoints (none removed)</h3>
+<ul>
+  <li><code>/jobs/saved/</code>, <code>/jobs/{id}/save/</code> (POST/DELETE) — matches what the app already calls</li>
+  <li><code>/jobs/search/</code> alias with full filter/sort support (or extend <code>/jobs</code> and repoint app)</li>
+  <li><code>/jobs/recommended/</code> (thin proxy over existing AI recommender), <code>/jobs/trending-skills/</code>, <code>/jobs/{id}/report/</code>, <code>/categories/{id}/jobs/</code></li>
+  <li><code>/jobs/{id}/duplicate/</code>, pause semantics documented on existing <code>/status</code></li>
+  <li>Analytics: revenue, job-performance, trends, source, demographics, skills, location endpoints (or web repointed to existing ones — decided by data availability)</li>
+  <li><code>/candidates/search/</code> (employer-only, strict privacy: no phone/email exposure, only application-consented profiles)</li>
+  <li><code>/resumes/pdf/</code> — generate PDF from profile (+ voice/AI extracted data) via reportlab</li>
+  <li>Interview: reschedule/cancel sub-actions with notifications</li>
+  <li>Payments: <code>/employer/create-checkout-session</code> compatibility or web rewiring to existing order flow</li>
+  <li>Support tickets CRUD (admin + user-facing)</li>
+</ul>
+<h3>3.3 Security</h3>
+<ul>
+  <li>RBAC: enforce role checks on all new admin routes (pattern already exists: <code>IsAdmin/IsEmployer/IsEmployee</code>); add ownership guards for candidate discovery</li>
+  <li>Candidate privacy: discovery returns only profiles that opted in; mask contact fields</li>
+  <li>Data isolation audits: employer sees only own company/jobs/applicants (mostly present — add regression tests)</li>
+  <li>Rate limits on new search/discovery endpoints; no secrets in code; .env stays uncommitted</li>
+  <li>No live Razorpay activation — sandbox/config-gated only</li>
+</ul>
+
+<h2>4. Planned UI/UX work</h2>
+<div class="two">
+<div>
+<h3>Mobile (design tokens + rebuild screens)</h3>
+<ul>
+  <li>Design system pass: unified type scale, spacing, rounded cards, skeletons, empty states, haptics — existing theme extended, not replaced</li>
+  <li><b>Home rebuild</b>: all 15 brief sections with horizontal carousels, voice FAB, profile-completion ring</li>
+  <li>Filter bottom-sheet completion (all filters + sort chips) wired to the (new) search API</li>
+  <li>Job detail: company header w/ logo + verification badge, full sections, share, contact-employer (permission-gated), related jobs</li>
+  <li>Applications: full pipeline tracker UI + status-change notifications</li>
+  <li>Resume builder screen: manual + voice + AI assist tabs → PDF preview/download/share</li>
+  <li>Job alerts setup + language pack expansion (ta, te, mr, bn at minimum)</li>
+</ul>
+</div>
+<div>
+<h3>Web (employer + admin)</h3>
+<ul>
+  <li>JobForm rebuilt for blue-collar India: category, city, shift timing, working hours, vacancies, education, salary type, deadline, urgency — with draft/publish/pause/close/duplicate</li>
+  <li>RBAC route guards + role-aware sidebar (admin vs employer)</li>
+  <li>Employer dashboard: added conversion/views/activity panels</li>
+  <li>Candidate discovery page with saved-search feel</li>
+  <li>Dedicated Interviews page (calendar list, reschedule/cancel)</li>
+  <li>Subscriptions: correct Razorpay flow + usage limits display</li>
+  <li>Admin: verification queue, job moderation queue, support tickets, config page</li>
+</ul>
+</div>
+</div>
+
+<h2>5. Implementation stages (proposed execution order)</h2>
+<table>
+<tr><th>#</th><th>Stage</th><th>Contents</th><th>Est. effort</th></tr>
+<tr><td>1</td><td><b>Integration repair</b></td><td>SavedJob model + save endpoints; /jobs/search; /jobs/recommended proxy; trending-skills, report, category-jobs; payments checkout compatibility; analytics route alignment. Regression tests for every fix.</td><td>Largest single win — ~2–3 focused sessions</td></tr>
+<tr><td>2</td><td><b>Design system</b></td><td>Tokens, components, skeletons, empty states across mobile + web</td><td>1 session</td></tr>
+<tr><td>3</td><td><b>Employee mobile experience</b></td><td>Home rebuild, search/filters/sort, job detail, application tracker, profile polish, voice wiring, alerts, recently-viewed, languages</td><td>3–4 sessions</td></tr>
+<tr><td>4</td><td><b>Employer website</b></td><td>JobForm rebuild, dashboard metrics, candidate discovery (+backend), interviews page, subscriptions fix</td><td>2–3 sessions</td></tr>
+<tr><td>5</td><td><b>Admin + security</b></td><td>RBAC guards, verification/moderation queues, support tickets, config management</td><td>1–2 sessions</td></tr>
+<tr><td>6</td><td><b>Resume builder + notifications depth</b></td><td>PDF resume endpoint + screens; job alert Celery tasks; interview notifications</td><td>1–2 sessions</td></tr>
+<tr><td>7</td><td><b>Testing &amp; regression</b></td><td>New tests per feature, full regression (backend/Flutter/Jest/build), E2E workflows</td><td>Continuous + final pass</td></tr>
+<tr><td>8</td><td><b>Production readiness</b></td><td>Security audit, performance, accessibility, deploy config check, detailed final report</td><td>1 session</td></tr>
+</table>
+<p>Detailed report after every stage, as required. Existing 472 tests are the baseline — nothing gets deleted or weakened.</p>
+
+<h2>6. Explicitly honored constraints</h2>
+<ul>
+  <li>Stack unchanged (Django/Flutter/Next.js) — every gap above is closable inside it</li>
+  <li>Zero endpoints removed; additive models only; migrations reversible</li>
+  <li>No real payments, no production deploys, no production DB touches, no secrets committed</li>
+  <li>JobCare brand identity retained; Apna used as experience benchmark only</li>
+  <li>Anything requiring credentials (e.g., Maps for distance filtering, FCM for job-alert pushes) will be implemented with safe fallbacks and documented config gaps</li>
+</ul>
+
+<div class="card">
+<b>Recommendation on sequencing:</b> approve Stage&nbsp;1 (Integration repair) first. It delivers immediate user-visible fixes (saved jobs, search, recommendations, checkout) with the lowest risk, and every later UI stage depends on those endpoints being real. Stages 2–3 can then proceed on solid ground.
+</div>
+
+</body>
+</html>
