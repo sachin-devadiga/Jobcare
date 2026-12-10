@@ -5,21 +5,9 @@ set -e
 echo "=== JobCare Voice Backend Entrypoint ==="
 
 echo "=== Running database migrations ==="
-if ! python manage.py migrate --noinput 2>&1; then
-    echo "=== Migration failed, resetting database schema ==="
-    python -c "
-from urllib.parse import urlparse
-import os, psycopg2
-url = urlparse(os.environ['DATABASE_URL'])
-conn = psycopg2.connect(dbname=url.path[1:], user=url.username, password=url.password, host=url.hostname, port=url.port)
-conn.autocommit = True
-cur = conn.cursor()
-cur.execute('DROP SCHEMA public CASCADE; CREATE SCHEMA public;')
-print('Schema reset complete')
-conn.close()
-"
-    python manage.py migrate --noinput
-fi
+# Never reset the schema automatically: a transient migration failure must not
+# destroy production data. Fail the deploy and investigate instead.
+python manage.py migrate --noinput
 
 echo "=== Collecting static files ==="
 python manage.py collectstatic --noinput --clear 2>/dev/null || echo "Static file collection skipped"
